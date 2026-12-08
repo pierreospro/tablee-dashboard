@@ -543,6 +543,11 @@
    "kpi_avant": "66",
    "arrivee_id": "res-1051",
    "arrivee_pointee": true
+  },
+  "public_final": {
+   "resas": 1408,
+   "clients": 138,
+   "anchor": "2026-12-08"
   }
  },
  "errors": [],
