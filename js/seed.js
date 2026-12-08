@@ -271,12 +271,30 @@ export function buildDemo(template, now = new Date(), previousRestaurant = null)
   addResa(anchorISO, '12:45', 2, 'no_show');
   addResa(anchorISO, '13:15', 4, 'annulee', { assign: false, motif: 'Réservation en double' });
 
-  // Soir : on ancre quelques arrivées autour de l'heure courante pour que la
-  // page « Aujourd'hui » reste vivante quelle que soit l'heure d'ouverture.
+  // Soir : un début de service complet (statut cohérent avec l'heure), puis des
+  // arrivées calées sur l'heure courante pour que la page « Aujourd'hui » reste
+  // vivante quelle que soit l'heure d'ouverture.
+  const earlyEvening = [
+    ['19:00', 4], ['19:15', 2], ['19:30', 6], ['19:45', 3],
+    ['20:00', 4], ['20:15', 2], ['20:45', 5], ['21:15', 2],
+  ];
+  for (const [heure, couverts] of earlyEvening) {
+    const start = minutesOf(heure);
+    const statut = start + dur <= nowMin ? 'terminee' : (rng() < 0.2 ? 'attente' : 'confirmee');
+    addResa(anchorISO, heure, couverts, statut);
+  }
+
   const soirSlots = restaurant.creneauxSoir.map(minutesOf);
-  const sizes = [4, 2, 6, 3, 2, 5];
-  let upcoming = soirSlots.filter((m) => m >= nowMin + 10).slice(0, 5);
-  if (upcoming.length < 3) upcoming = soirSlots.slice(-3);
+  const sizes = [4, 2, 6, 3];
+  const usedTimes = new Set(earlyEvening.map(([heure]) => heure));
+  let upcoming = soirSlots.filter((m) => m >= nowMin + 10 && !usedTimes.has(
+    `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`,
+  )).slice(0, 4);
+  if (upcoming.length < 2) {
+    upcoming = soirSlots.slice(-2).filter((m) => !usedTimes.has(
+      `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`,
+    ));
+  }
   upcoming.forEach((slotMin, i) => {
     const heure = `${String(Math.floor(slotMin / 60)).padStart(2, '0')}:${String(slotMin % 60).padStart(2, '0')}`;
     const couverts = sizes[i % sizes.length];

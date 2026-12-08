@@ -407,6 +407,142 @@
   "etats": {
    "vide_recherche": true,
    "service_vide": true
+  },
+  "apres_ajustement_soir": {
+   "apercu": {
+    "shot": "/root/tablee/docs/captures/apercu-1440.png"
+   },
+   "reservations": {
+    "shot": "/root/tablee/docs/captures/reservations-1440.png"
+   },
+   "service": {
+    "shot": "/root/tablee/docs/captures/service-1440.png"
+   },
+   "clients": {
+    "shot": "/root/tablee/docs/captures/clients-1440.png"
+   },
+   "statistiques": {
+    "shot": "/root/tablee/docs/captures/statistiques-1440.png"
+   },
+   "parametres": {
+    "shot": "/root/tablee/docs/captures/parametres-1440.png"
+   },
+   "kpis": [
+    [
+     "kpi-couverts",
+     "62",
+     "62 / 96"
+    ],
+    [
+     "kpi-remplissage",
+     "65",
+     "65 %"
+    ],
+    [
+     "kpi-prochaine",
+     "22:00",
+     "22:00"
+    ],
+    [
+     "kpi-ca",
+     "1480.50",
+     "1 480,50 €"
+    ]
+   ],
+   "arrivals": 6,
+   "kpi_texts": "[\"COUVERTS CONFIRMÉS 62 / 96 Midi 28 · Soir 34\",\"TAUX DE REMPLISSAGE 65 % 22 réservations · 96 places sur deux services\",\"PROCHAINE ARRIVÉE 22:00 dans 17 min · 4 couverts\",\"CA ENCAISSÉ ESTIMÉ 1 480,50 € 47 couverts terminés · ticket moyen 31,50 €\"]",
+   "slots": "[\"21:45 reste 35 places\",\"22:00 reste 35 places\",\"22:15 reste 40 places\",\"22:30 reste 40 places\"]",
+   "timeline": {
+    "cols": 15,
+    "blocks": 12,
+    "sum": "[\"4\",\"6\",\"12\",\"15\",\"19\",\"21\",\"17\",\"20\",\"14\",\"13\",\"9\",\"7\",\"11\",\"8\",\"8\"]"
+   },
+   "stats": "[[\"stat-7j\",\"341\"],[\"stat-noshow\",\"5.3\"],[\"stat-annulation\",\"3.3\"]]",
+   "drawer": "/root/tablee/docs/captures/reservations-panneau-1440.png"
+  },
+  "filtres_final": [
+   {
+    "cas": "Toutes",
+    "attendu": 1391,
+    "rendues": 40,
+    "attendu_page": 40,
+    "conforme": true
+   },
+   {
+    "cas": "Aujourd'hui",
+    "attendu": 22,
+    "rendues": 22,
+    "attendu_page": 22,
+    "conforme": true
+   },
+   {
+    "cas": "Passées",
+    "attendu": 1034,
+    "rendues": 40,
+    "attendu_page": 40,
+    "conforme": true
+   },
+   {
+    "cas": "Futures",
+    "attendu": 335,
+    "rendues": 40,
+    "attendu_page": 40,
+    "conforme": true
+   },
+   {
+    "cas": "Passées + no-show",
+    "attendu": 53,
+    "rendues": 40,
+    "attendu_page": 40,
+    "conforme": true
+   },
+   {
+    "cas": "Passées + Sarah Fournier",
+    "attendu": 10,
+    "rendues": 10,
+    "attendu_page": 10,
+    "conforme": true
+   },
+   {
+    "cas": "Futures + Sarah Fournier",
+    "attendu": 0,
+    "rendues": 0,
+    "attendu_page": 0,
+    "conforme": true
+   },
+   {
+    "cas": "Recherche Manon Chevalier",
+    "attendu": 18,
+    "rendues": 18,
+    "attendu_page": 18,
+    "conforme": true
+   }
+  ],
+  "compteurs_final": {
+   "confirm": {
+    "id": "res-1055",
+    "couverts": 6,
+    "avant": 62,
+    "apres": 68
+   },
+   "cancel": {
+    "id": "res-1050",
+    "couverts": 2,
+    "avant": 68,
+    "apres": 66
+   },
+   "apres_reload": 66
+  },
+  "future_final": {
+   "resa": "res-1317",
+   "date": "2026-12-30",
+   "heure": "21:30",
+   "couverts": 2,
+   "statut_apres_reload": "confirmee",
+   "badge": "Confirmée",
+   "kpi_avant": "66",
+   "arrivee_id": "res-1051",
+   "arrivee_pointee": true
   }
  },
  "errors": [],
