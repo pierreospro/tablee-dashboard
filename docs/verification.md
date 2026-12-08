@@ -13,7 +13,7 @@ l'application : `docs/seed-generated.json`.
 | Écrans parcourus | 6/6 (Aperçu, Réservations, Service, Clients, Statistiques, Paramètres) |
 | Erreurs console / JS | **0** (cumul sur tous les rechargements et parcours) |
 | `<h1>` par écran | 1 sur chacun des 6 écrans |
-| Bandeau « Démonstration — données fictives » | visible sur les 6 écrans |
+| Bandeau « Démo · données fictives » | visible sur les 6 écrans |
 | `scrollWidth` à 1440 px | 1440 (aucun débordement) |
 | `scrollWidth` à 390 px | **390** sur les 6 écrans (`documentElement.scrollWidth`) |
 | Ressources réseau | 16 requêtes, **toutes same-origin** (aucun CDN, aucune police distante) |

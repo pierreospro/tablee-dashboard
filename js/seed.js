@@ -166,6 +166,16 @@ export function buildDemo(template, now = new Date(), previousRestaurant = null)
   }
 
   /**
+   * Certaines notes de service n'ont de sens qu'au déjeuner (« partir avant
+   * 13h30 ») : tirées sur un dîner, elles produisent une incohérence lisible
+   * dans le panneau de détail. On restreint ces notes au service du midi.
+   */
+  function notePool(heure) {
+    const midiOnly = pools.notesMidi || [];
+    return minutesOf(heure) < MIDI_END_MIN ? [...pools.notes, ...midiOnly] : pools.notes;
+  }
+
+  /**
    * Ajoute une réservation si une table est libre. Retourne la réservation ou null.
    * `assign:false` autorise une réservation sans table (utilisé pour l'annulation).
    */
@@ -184,7 +194,7 @@ export function buildDemo(template, now = new Date(), previousRestaurant = null)
       tableId,
       statut,
       source: opts.source || source(rng),
-      note: opts.note !== undefined ? opts.note : (rng() < 0.34 ? pick(rng, pools.notes) : ''),
+      note: opts.note !== undefined ? opts.note : (rng() < 0.34 ? pick(rng, notePool(heure)) : ''),
       creeLe: opts.creeLe || createdStamp(dateISO, heure, statut),
     };
     if (statut === 'annulee') resa.motif = opts.motif || pick(rng, pools.motifsAnnulation);

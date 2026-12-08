@@ -35,7 +35,7 @@ python3 -m http.server 8790
 - `js/seed.js` : génère clients (138) et réservations (≈1 400) **relativement à la date du
   jour** : 60 jours passés, aujourd'hui, 30 jours à venir. Génération déterministe pour
   une date donnée.
-- Persistance : `localStorage` (clé `tablee.demo.v1`). Au premier lancement la démo est
+- Persistance : `localStorage` (clé `tablee.demo.v2`). Au premier lancement la démo est
   générée ; si la journée de référence n'est plus la date du jour, elle est régénérée
   automatiquement (les réglages de l'établissement sont conservés).
 

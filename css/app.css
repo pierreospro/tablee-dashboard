@@ -122,13 +122,19 @@ button { font-family: inherit; }
 .demo-pill {
   display: inline-flex; align-items: center; gap: 6px;
   align-self: flex-start;
+  max-width: 100%;
   font-size: 11px; font-weight: 600;
   padding: 4px 9px;
   border-radius: 999px;
   background: #fdf3e3; color: var(--warn);
   border: 1px solid #efdfc2;
-  white-space: nowrap;
+  /* `nowrap` faisait déborder la pastille de 33 px hors de la barre latérale
+     (248 px de contenu pour 215 px de place). On laisse le texte se replier
+     proprement plutôt que de déborder sur la colonne voisine. */
+  white-space: normal;
+  line-height: 1.25;
 }
+
 .demo-pill::before {
   content: ""; width: 6px; height: 6px; border-radius: 50%;
   background: currentColor;

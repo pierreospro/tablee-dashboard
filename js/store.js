@@ -7,7 +7,10 @@
 import { isoLocal } from './utils.js';
 import { buildDemo } from './seed.js';
 
-const STORAGE_KEY = 'tablee.demo.v1';
+const STORAGE_KEY = 'tablee.demo.v2';
+// Ancienne clé (v1) : le jeu de démo a changé de contenu, on ne veut pas servir
+// des données incohérentes à un navigateur qui aurait déjà chargé la v1.
+const LEGACY_KEYS = ['tablee.demo.v1'];
 const COLLECTIONS = ['restaurant', 'tables', 'clients', 'reservations'];
 
 let db = null;
@@ -19,6 +22,8 @@ const listeners = new Set();
 
 function readStorage() {
   try {
+    // Purge des clés d'anciennes versions du jeu de démo (contenu incompatible).
+    LEGACY_KEYS.forEach((key) => window.localStorage.removeItem(key));
     return window.localStorage.getItem(STORAGE_KEY);
   } catch (err) {
     persistent = false;
