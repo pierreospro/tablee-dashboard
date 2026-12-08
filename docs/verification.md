@@ -19,6 +19,7 @@ l'application : `docs/seed-generated.json`.
 | Ressources réseau | 16 requêtes, **toutes same-origin** (aucun CDN, aucune police distante) |
 | Contraste texte minimal | **5,16:1** (seuil 4,5:1) — 0 violation |
 | Cibles interactives | 0 contrôle sous 24 px |
+| Chemin d'erreur | `fetch` de `data/seed.json` bloqué → état « Impossible de charger les données » + message + bouton « Réessayer » fonctionnel (aucune page blanche) — `docs/captures/erreur-chargement-1440.png` |
 
 Captures 1440 : `docs/captures/{apercu,reservations,service,clients,statistiques,parametres}-1440.png`
 + `reservations-panneau-1440.png`. Captures 390 : `{apercu,reservations,service}-390.png`.
