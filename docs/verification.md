@@ -82,3 +82,21 @@ Captures : `docs/captures/{apercu,reservations,service,clients,statistiques,para
 - Les tableaux larges défilent **à l'intérieur** de leur carte (le document, lui, ne
   déborde pas à 390 px).
 - Aucune authentification, aucun backend : hors périmètre assumé de cette étape.
+
+## Publication (contrôle dans l'environnement cible)
+
+Dépôt : `github.com/pierreospro/tablee-dashboard` (public), GitHub Pages depuis `main`,
+racine. URL : https://pierreospro.github.io/tablee-dashboard/
+
+| Contrôle | Résultat |
+|---|---|
+| `curl` de l'URL publique | HTTP 200 |
+| `<title>` servi | `Tablée — Dashboard restaurateur (démonstration)` |
+| `<meta name="robots">` | `noindex,nofollow` |
+| `css/app.css`, `js/app.js`, `data/seed.json` | 200 avec les bons types MIME (liens relatifs → OK en sous-dossier) |
+| Chargement dans Chromium (HTTPS, sous-dossier) | 6 écrans rendus, 1 `<h1>` par écran, **0 erreur console**, 0 requête hors origine |
+| `scrollWidth` à 390 px sur la page publique | **390** |
+| Données | générées au premier chargement depuis `data/seed.json` (localStorage créé) |
+
+Capture de la page publique : `docs/captures/public-github-pages-1440.png`.
+

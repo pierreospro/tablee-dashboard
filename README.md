@@ -1,5 +1,7 @@
 # Tablée — dashboard restaurateur (démonstration)
 
+Démo en ligne : **https://pierreospro.github.io/tablee-dashboard/** (`noindex,nofollow`)
+
 Dashboard de réservations pour un restaurant indépendant. Application **statique**
 (HTML + CSS + modules ES, aucun framework, aucune étape de build, aucun CDN, aucune
 police distante). Les données sont fictives et stockées dans le navigateur.
