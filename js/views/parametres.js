@@ -41,6 +41,7 @@ export async function render(ctx) {
   ]);
   const info = snapshot.meta;
   const places = tables.reduce((sum, t) => sum + t.places, 0);
+  const live = store.isApiMode();
 
   ctx.el.innerHTML = `
     <section class="card" aria-labelledby="resto-title">
@@ -128,24 +129,27 @@ export async function render(ctx) {
     <section class="card" style="margin-top:16px" aria-labelledby="data-title">
       <header class="card-head">
         <div>
-          <h2 class="card-title" id="data-title">Données de démonstration</h2>
-          <p class="card-sub">Stockées dans votre navigateur (localStorage), aucune donnée ne quitte cet appareil.</p>
+          <h2 class="card-title" id="data-title">${live ? 'Base de démonstration' : 'Données de démonstration'}</h2>
+          <p class="card-sub">${live
+            ? 'Stockées côté serveur (SQLite) : la page publique de réservation écrit dans la même base, sans commission.'
+            : 'Stockées dans votre navigateur (localStorage), aucune donnée ne quitte cet appareil.'}</p>
         </div>
-        <span class="demo-pill">Démonstration — données fictives</span>
+        <span class="demo-pill${live ? ' demo-pill-live' : ''}">${live ? 'Connecté à la base' : 'Démonstration — données fictives'}</span>
       </header>
       <div class="card-body">
         <dl class="dl">
           <dt>Jeu de données</dt><dd>${fmtNum(reservations.length)} réservations · ${fmtNum(clients.length)} clients · ${fmtNum(tables.length)} tables</dd>
           <dt>Journée de référence</dt><dd>${esc(fmtDateLong(info.anchorDate))}</dd>
           <dt>Généré le</dt><dd>${esc(fmtDateTime(info.generatedAt || new Date().toISOString()))}</dd>
-          <dt>Persistance</dt><dd>${store.isPersistent() ? 'localStorage actif : les modifications survivent au rechargement' : 'localStorage indisponible : les modifications sont perdues au rechargement'}</dd>
+          <dt>Persistance</dt><dd>${live
+            ? 'Base SQLite var/tablee.sqlite3 : les réservations en ligne et les modifications du dashboard sont partagées.'
+            : (store.isPersistent() ? 'localStorage actif : les modifications survivent au rechargement' : 'localStorage indisponible : les modifications sont perdues au rechargement')}</dd>
         </dl>
-        <p class="notice" style="margin-top:12px">
-          <strong>Réinitialiser</strong> reconstruit un jeu complet autour de la date du jour : 60 jours de réservations
-          passées et 30 jours à venir. Vos réglages d’établissement et de services sont conservés.
-        </p>
+        <p class="notice" style="margin-top:12px">${live
+          ? '<strong>Réinitialisation désactivée</strong> en mode connecté : cette base contient les réservations réelles de la démonstration. Pour la reconstruire, lancez <code>python3 server/seed_db.py --reset</code> côté serveur.'
+          : '<strong>Réinitialiser</strong> reconstruit un jeu complet autour de la date du jour : 60 jours de réservations passées et 30 jours à venir. Vos réglages d’établissement et de services sont conservés.'}</p>
         <div class="form-actions">
-          <button type="button" class="btn btn-danger" id="btn-reset">Réinitialiser la démo</button>
+          <button type="button" class="btn btn-danger" id="btn-reset" ${live ? 'disabled' : ''}>Réinitialiser la démo</button>
         </div>
       </div>
     </section>`;
@@ -205,6 +209,7 @@ export async function render(ctx) {
 
   // ── Réinitialisation ────────────────────────────────────────────────────
   ctx.el.querySelector('#btn-reset').addEventListener('click', async () => {
+    if (store.isApiMode()) return;
     const ok = await confirmDialog({
       title: 'Réinitialiser la démonstration ?',
       message: 'Toutes les réservations et fiches clients seront reconstruites à partir d’aujourd’hui. Vos réglages d’établissement sont conservés.',

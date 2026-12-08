@@ -16,6 +16,9 @@ export function isoLocal(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// Journée de référence imposée par le serveur (mode connecté uniquement).
+let todayOverride = null;
+
 /** Parse une date civile locale YYYY-MM-DD sans passer par UTC. */
 export function parseISO(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
@@ -33,7 +36,15 @@ export function isoAddDays(iso, n) {
 }
 
 export function todayISO() {
-  return isoLocal(new Date());
+  // En mode connecté, la journée de référence est celle du serveur (fuseau du
+  // restaurant) : à 00 h 10 à Rouen, un navigateur resté en UTC voit encore la
+  // veille. Sans consigne, on garde la date locale du navigateur.
+  return todayOverride || isoLocal(new Date());
+}
+
+/** Fixe (ou efface) la journée de référence fournie par le serveur. */
+export function setTodayOverride(iso) {
+  todayOverride = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
 }
 
 /** 'HH:MM' -> minutes depuis minuit. */

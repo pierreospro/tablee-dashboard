@@ -36,7 +36,43 @@ function setChrome(name) {
   document.getElementById('page-sub').textContent = typeof mod.meta.sub === 'function'
     ? mod.meta.sub()
     : (mod.meta.sub || '');
-  document.title = `${mod.meta.title} · Tablée (démonstration)`;
+  document.title = store.isApiMode()
+    ? `${mod.meta.title} · Tablée`
+    : `${mod.meta.title} · Tablée (démonstration)`;
+}
+
+/**
+ * Rend le mode indiscutable à l'écran : pastille « Connecté à la base »,
+ * compte connecté et bouton de déconnexion en mode API ; pastille de
+ * démonstration inchangée en mode statique.
+ */
+async function applyModeChrome() {
+  const pill = document.querySelector('[data-testid="demo-pill"]');
+  const foot = document.querySelector('.side-foot');
+  if (!store.isApiMode()) {
+    if (pill) pill.textContent = 'Démo · données fictives';
+    document.body.dataset.mode = 'local';
+    return;
+  }
+  document.body.dataset.mode = 'api';
+  if (pill) {
+    pill.textContent = 'Connecté à la base';
+    pill.classList.add('demo-pill-live');
+  }
+  if (!foot) return;
+  const staff = await store.staffInfo();
+  const line = document.createElement('p');
+  line.className = 'side-user';
+  line.textContent = staff ? staff.email : 'Session active';
+  const out = document.createElement('button');
+  out.type = 'button';
+  out.className = 'side-logout';
+  out.textContent = 'Déconnexion';
+  out.addEventListener('click', () => {
+    out.disabled = true;
+    store.logout();
+  });
+  foot.append(line, out);
 }
 
 async function refreshSidebar() {
@@ -100,6 +136,7 @@ async function boot() {
 
   try {
     const info = await store.init();
+    await applyModeChrome();
     await refreshSidebar();
     if (!location.hash.startsWith('#/')) history.replaceState(null, '', `#/${DEFAULT_VIEW}`);
     await renderRoute();
@@ -112,7 +149,9 @@ async function boot() {
     const container = document.getElementById('view');
     container.setAttribute('aria-busy', 'false');
     container.innerHTML = errorState(
-      err.message || 'Le fichier data/seed.json n’a pas pu être chargé. Ouvrez l’application via un serveur HTTP (python3 -m http.server).',
+      store.isApiMode()
+        ? (err.message || 'La base du serveur n’a pas répondu.')
+        : (err.message || 'Le fichier data/seed.json n’a pas pu être chargé. Ouvrez l’application via un serveur HTTP (python3 -m http.server).'),
     );
     container.querySelector('[data-retry]')?.addEventListener('click', () => location.reload());
   }

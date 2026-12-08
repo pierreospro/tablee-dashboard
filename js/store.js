@@ -1,10 +1,16 @@
 // Couche de données unique de l'application.
 //
-// Toutes les vues passent par cette interface asynchrone (Promises) : brancher
-// plus tard une API ou une base ne touchera que ce fichier. Aucune vue ne doit
-// appeler localStorage directement.
+// Deux implémentations derrière la même interface asynchrone :
+//   • mode « api »    : le dashboard connecté lit la base SQLite du serveur
+//     (/api/admin/etat), toute écriture passe par l'API et le cookie de session ;
+//   • mode « local »  : la démonstration statique publiée sur GitHub Pages, qui
+//     génère son jeu de données et le garde dans localStorage.
+//
+// Le choix se fait une seule fois au démarrage : `data-api="live"` sur <body>
+// ou une réponse valide de /api/restaurant. Aucune vue n'est dupliquée pour
+// l'un ou l'autre mode.
 
-import { isoLocal } from './utils.js';
+import { isoLocal, setTodayOverride } from './utils.js';
 import { buildDemo } from './seed.js';
 
 const STORAGE_KEY = 'tablee.demo.v2';
@@ -12,11 +18,14 @@ const STORAGE_KEY = 'tablee.demo.v2';
 // des données incohérentes à un navigateur qui aurait déjà chargé la v1.
 const LEGACY_KEYS = ['tablee.demo.v1'];
 const COLLECTIONS = ['restaurant', 'tables', 'clients', 'reservations'];
+const API_BASE = '/api';
 
 let db = null;
 let initPromise = null;
 let template = null;
 let persistent = true;
+let mode = 'local';
+let staff = null;
 let lastInitInfo = { fresh: false, regenerated: false, error: null };
 const listeners = new Set();
 
@@ -71,6 +80,102 @@ function notify() {
   });
 }
 
+// ── Mode connecté ──────────────────────────────────────────────────────────
+
+async function detectApi() {
+  if (document.body && document.body.dataset.api === 'live') return true;
+  try {
+    const res = await fetch(`${API_BASE}/restaurant`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    if (!res.ok) return false;
+    if (!(res.headers.get('content-type') || '').includes('application/json')) return false;
+    const data = await res.json();
+    return Boolean(data && data.nom);
+  } catch (err) {
+    return false;
+  }
+}
+
+function redirectToLogin() {
+  const suite = encodeURIComponent(`${location.pathname}${location.hash || ''}`);
+  location.replace(`/admin/connexion?suite=${suite}`);
+}
+
+async function apiSend(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+    ...options,
+  });
+  if (res.status === 401) {
+    redirectToLogin();
+    throw new Error('Session expirée : reconnectez-vous.');
+  }
+  let body = null;
+  if (res.status !== 204) {
+    try {
+      body = await res.json();
+    } catch (err) {
+      body = null;
+    }
+  }
+  if (!res.ok) throw new Error((body && body.erreur) || `Erreur ${res.status}`);
+  return body;
+}
+
+/** Recharge la photo complète de la base (le dashboard calcule ses indicateurs en client). */
+async function refreshApi() {
+  const state = await apiSend('/admin/etat');
+  db = {
+    meta: state.meta || { anchorDate: isoLocal(new Date()) },
+    restaurant: state.restaurant || [],
+    tables: state.tables || [],
+    clients: state.clients || [],
+    reservations: state.reservations || [],
+  };
+  // La « journée » du dashboard est celle du restaurant, pas celle du poste.
+  setTodayOverride(db.meta.anchorDate);
+  persistent = true;
+  notify();
+  return db;
+}
+
+async function loadStaff() {
+  if (mode !== 'api') return null;
+  if (staff) return staff;
+  try {
+    staff = await apiSend('/auth/moi');
+  } catch (err) {
+    staff = null;
+  }
+  return staff;
+}
+
+export function isApiMode() {
+  return mode === 'api';
+}
+
+export function staffInfo() {
+  return staff;
+}
+
+export async function logout() {
+  if (mode !== 'api') return false;
+  try {
+    await apiSend('/auth/logout', { method: 'POST' });
+  } catch (err) {
+    console.warn('Tablée : déconnexion côté serveur impossible', err);
+  }
+  location.replace('/admin/connexion');
+  return true;
+}
+
+// ── Mode statique (inchangé) ───────────────────────────────────────────────
+
 async function loadTemplate() {
   const res = await fetch('./data/seed.json', { cache: 'no-store' });
   if (!res.ok) throw new Error(`Chargement de data/seed.json impossible (HTTP ${res.status})`);
@@ -85,6 +190,13 @@ async function loadTemplate() {
 export async function init() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
+    if (await detectApi()) {
+      mode = 'api';
+      await refreshApi();
+      lastInitInfo = { fresh: false, regenerated: false, error: null };
+      await loadStaff();
+      return lastInitInfo;
+    }
     await loadTemplate();
     const raw = readStorage();
     let parsed = null;
@@ -143,6 +255,31 @@ export async function write(collection, item) {
   await init();
   if (!COLLECTIONS.includes(collection)) throw new Error(`Collection inconnue : ${collection}`);
   if (!item || !item.id) throw new Error('write : un id est requis');
+
+  if (mode === 'api') {
+    if (collection === 'clients') {
+      const updated = await apiSend(`/admin/clients/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          telephone: item.telephone,
+          email: item.email,
+          preferences: item.preferences,
+          allergies: item.allergies,
+        }),
+      });
+      await refreshApi();
+      return updated;
+    }
+    if (collection === 'restaurant') {
+      const updated = await apiSend('/admin/parametres', { method: 'PATCH', body: JSON.stringify(item) });
+      await refreshApi();
+      return updated;
+    }
+    // Les réservations passent par une action métier (confirmer, annuler…),
+    // jamais par une écriture libre : voir actions.js / apiAction().
+    throw new Error(`Écriture directe « ${collection} » indisponible en mode connecté.`);
+  }
+
   const index = db[collection].findIndex((row) => row.id === item.id);
   const record = clone(item);
   if (index === -1) db[collection].push(record);
@@ -156,6 +293,7 @@ export async function write(collection, item) {
 export async function remove(collection, id) {
   await init();
   if (!COLLECTIONS.includes(collection)) throw new Error(`Collection inconnue : ${collection}`);
+  if (mode === 'api') throw new Error('Suppression indisponible en mode connecté.');
   const before = db[collection].length;
   db[collection] = db[collection].filter((row) => row.id !== id);
   const changed = db[collection].length !== before;
@@ -166,14 +304,34 @@ export async function remove(collection, id) {
   return changed;
 }
 
+/** Applique une transition de statut côté serveur (mode connecté). */
+export async function apiAction(id, action, { motif = '' } = {}) {
+  if (mode !== 'api') throw new Error('apiAction réservé au mode connecté.');
+  const updated = await apiSend(`/admin/reservations/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ action, ...(motif ? { motif } : {}) }),
+  });
+  await refreshApi();
+  return updated;
+}
+
 /** Réglages de l'établissement (document unique). */
 export async function getRestaurant() {
+  if (mode === 'api') {
+    await init();
+    return db.restaurant[0] || null;
+  }
   const rows = await list('restaurant');
   return rows[0] || null;
 }
 
 /** Applique un correctif aux réglages de l'établissement. */
 export async function saveRestaurant(patch) {
+  if (mode === 'api') {
+    const updated = await apiSend('/admin/parametres', { method: 'PATCH', body: JSON.stringify(patch) });
+    await refreshApi();
+    return updated;
+  }
   const current = await getRestaurant();
   if (!current) throw new Error('Établissement introuvable');
   return write('restaurant', { ...current, ...patch });
@@ -181,9 +339,13 @@ export async function saveRestaurant(patch) {
 
 /**
  * Réinitialise la démo à la date du jour, en conservant les réglages de
- * l'établissement saisis dans Paramètres.
+ * l'établissement saisis dans Paramètres. Sans effet en mode connecté : la base
+ * réelle ne se remet pas à zéro depuis un bouton du dashboard.
  */
 export async function resetDemo() {
+  if (mode === 'api') {
+    throw new Error('La base de démonstration ne se réinitialise pas depuis le dashboard connecté.');
+  }
   await init();
   const currentRestaurant = db.restaurant[0] ? { ...db.restaurant[0] } : null;
   db = buildDemo(template, new Date(), currentRestaurant);

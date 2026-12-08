@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /public/
+
+# La démo statique publiée sur GitHub Pages n'a pas à être indexée non plus :
+# sa page porte déjà noindex,nofollow.

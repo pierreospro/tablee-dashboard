@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Connexion — Tablée</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d5b48'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='17' font-weight='600' fill='%23fff' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/css/connexion.css">
+</head>
+<body>
+<main class="auth">
+  <div class="auth-card">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">T</span>
+      <div>
+        <strong>Tablée</strong>
+        <span class="brand-sub">Dashboard</span>
+      </div>
+    </div>
+    <h1>Espace du restaurant</h1>
+    <p class="sub">La Belle Époque — Rouen</p>
+
+    <form id="login-form" novalidate data-testid="login-form">
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required autofocus>
+      </div>
+      <div class="field">
+        <label for="motdepasse">Mot de passe</label>
+        <input id="motdepasse" name="motdepasse" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary" id="submit">Se connecter</button>
+    </form>
+
+    <p class="hint">Accès réservé au personnel du restaurant. Session de 12 heures, cookie HttpOnly.</p>
+  </div>
+</main>
+<script type="module" src="/js/connexion.js"></script>
+</body>
+</html>

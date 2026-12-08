@@ -64,7 +64,7 @@ export async function render(ctx) {
 
   const coverage = dayCoverage(reservations, today, restaurant);
   const revenue = dayRevenue(reservations, today, restaurant.ticketMoyen);
-  const next = nextArrival(reservations, now);
+  const next = nextArrival(reservations, now, today);
   const arrivals = todayArrivals(reservations, today);
   const nextSlots = nextServiceWithSlots(restaurant, reservations, now);
   const todayAll = reservations.filter((r) => r.date === today);

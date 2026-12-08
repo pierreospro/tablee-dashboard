@@ -44,6 +44,11 @@ export async function applyAction(id, action, { motif = '' } = {}) {
   if (!allowedActions(resa).some((a) => a.key === action)) {
     throw new Error('Cette action n’est pas possible pour ce statut.');
   }
+  // Mode connecté : la transition part au serveur, qui applique exactement les
+  // mêmes règles et journalise l'opération (l'interface ne fait pas autorité).
+  if (store.isApiMode()) {
+    return store.apiAction(id, action, { motif });
+  }
   const next = { ...resa, majLe: new Date().toISOString() };
   switch (action) {
     case 'confirmer':

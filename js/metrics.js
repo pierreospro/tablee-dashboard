@@ -57,9 +57,8 @@ export function dayRevenue(reservations, dateISO, ticketMoyen) {
 }
 
 /** Prochaine arrivée aujourd'hui (couverts confirmés, heure >= maintenant). */
-export function nextArrival(reservations, now = new Date()) {
+export function nextArrival(reservations, now = new Date(), today = todayISO()) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const candidates = reservations
     .filter((r) => r.date === today && r.statut === 'confirmee' && !r.arriveLe && minutesOf(r.heure) >= nowMin)
     .sort((a, b) => minutesOf(a.heure) - minutesOf(b.heure));

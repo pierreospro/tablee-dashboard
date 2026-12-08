@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Réserver une table — La Belle Époque (Rouen)</title>
+<meta name="description" content="Réservation en ligne de la salle du restaurant La Belle Époque, à Rouen : choisissez un jour, un horaire et le nombre de couverts.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d5b48'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='17' font-weight='600' fill='%23fff' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/public/resa.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au formulaire de réservation</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Réservation en ligne</p>
+    <h1 id="resto-nom">La Belle Époque</h1>
+    <p class="meta" id="resto-meta">Rouen · chargement des informations…</p>
+    <p class="banner" role="note">
+      Démonstration — les réservations sont réelles dans la base de démonstration, pas dans un
+      système de production.
+    </p>
+  </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <section class="step" aria-labelledby="step-jour">
+    <h2 id="step-jour"><span class="num" aria-hidden="true">1</span> Choisissez un jour</h2>
+    <div class="days" id="days" role="group" aria-label="Sept prochains jours" data-testid="resa-days"></div>
+    <div class="date-line">
+      <label for="date-input">Ou une autre date (jusqu’à 90 jours)</label>
+      <input id="date-input" type="date" inputmode="none">
+    </div>
+    <p class="hint" id="date-label" aria-live="polite">Sélectionnez un jour pour voir les horaires.</p>
+  </section>
+
+  <section class="step" aria-labelledby="step-horaire">
+    <h2 id="step-horaire"><span class="num" aria-hidden="true">2</span> Choisissez un horaire</h2>
+    <div class="party">
+      <label for="couverts">Nombre de couverts</label>
+      <select id="couverts" data-testid="resa-couverts">
+        <option value="1">1 couvert</option>
+        <option value="2" selected>2 couverts</option>
+        <option value="3">3 couverts</option>
+        <option value="4">4 couverts</option>
+        <option value="5">5 couverts</option>
+        <option value="6">6 couverts</option>
+        <option value="7">7 couverts</option>
+        <option value="8">8 couverts</option>
+        <option value="9">9 couverts</option>
+        <option value="10">10 couverts</option>
+        <option value="11">11 couverts</option>
+        <option value="12">12 couverts</option>
+      </select>
+    </div>
+    <div id="slots" aria-live="polite" data-testid="resa-slots">
+      <p class="loading">Chargement des disponibilités…</p>
+    </div>
+  </section>
+
+  <section class="step" id="step-coordonnees" aria-labelledby="step-nom" hidden>
+    <h2 id="step-nom"><span class="num" aria-hidden="true">3</span> Vos coordonnées</h2>
+    <form id="resa-form" novalidate data-testid="resa-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-prenom">Prénom <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-prenom" name="prenom" type="text" autocomplete="given-name" maxlength="60" required>
+        </div>
+        <div class="field">
+          <label for="f-nom">Nom <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-nom" name="nom" type="text" autocomplete="family-name" maxlength="60" required>
+        </div>
+        <div class="field full">
+          <label for="f-tel">Téléphone <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-tel" name="telephone" type="tel" autocomplete="tel" maxlength="30" placeholder="06 12 34 56 78" required>
+          <span class="help">Le restaurant vous rappelle uniquement en cas de besoin.</span>
+        </div>
+        <div class="field full">
+          <label for="f-email">Email (facultatif)</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" maxlength="120">
+        </div>
+        <div class="field full">
+          <label for="f-note">Demande particulière (facultatif)</label>
+          <textarea id="f-note" name="note" maxlength="500" placeholder="Allergie, chaise haute, table calme…"></textarea>
+        </div>
+      </div>
+
+      <div class="consent">
+        <input id="f-consent" name="consentement" type="checkbox" required>
+        <label for="f-consent">
+          J’accepte que mes coordonnées soient enregistrées par le restaurant pour gérer cette
+          réservation. Aucun autre usage, aucune revente, aucun envoi publicitaire.
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+      </div>
+
+      <div class="recap" id="recap" data-testid="resa-recap" aria-live="polite"></div>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <p class="form-error" id="form-neighbours" role="alert" hidden></p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submit" data-testid="resa-submit">Envoyer ma demande</button>
+        <button type="button" class="btn-link" id="back-to-slots">← Changer d’horaire</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="step confirm" id="confirmation" aria-labelledby="confirm-title" tabindex="-1" hidden data-testid="resa-confirmation">
+    <h2 id="confirm-title">Demande enregistrée</h2>
+    <p class="hint">Le restaurant la confirme de son côté ; vous n’avez rien d’autre à faire.</p>
+    <p class="ref-label">Votre référence</p>
+    <p class="ref" id="confirm-ref" data-testid="resa-reference">—</p>
+    <dl>
+      <dt>Nom</dt><dd id="confirm-nom">—</dd>
+      <dt>Date</dt><dd id="confirm-date">—</dd>
+      <dt>Couverts</dt><dd id="confirm-couverts">—</dd>
+      <dt>Table</dt><dd id="confirm-table">—</dd>
+      <dt>Adresse</dt><dd id="confirm-adresse">—</dd>
+      <dt>Téléphone</dt><dd id="confirm-tel">—</dd>
+    </dl>
+    <p class="note" id="confirm-note"></p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-primary" id="new-resa">Réserver une autre table</button>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span id="foot-resto">La Belle Époque — Rouen</span>
+    <a href="/admin/">Espace du restaurant</a>
+  </div>
+</footer>
+
+<noscript>
+  <div class="wrap"><p class="form-error">La réservation en ligne nécessite JavaScript. Appelez le restaurant pour réserver.</p></div>
+</noscript>
+
+<script type="module" src="/public/resa.js"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-09",
+  "base": "http://127.0.0.1:8800",
+  "controles": 36,
+  "echecs": 0,
+  "resultats": [
+    {
+      "controle": "GET /api/auth/moi sans cookie → 401",
+      "ok": true,
+      "detail": "HTTP 401 {'erreur': 'Session requise : connectez-vous sur /admin/connexion.'}"
+    },
+    {
+      "controle": "GET /api/admin/reservations sans cookie → 401",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "controle": "PATCH staff sans cookie → 401",
+      "ok": true,
+      "detail": "HTTP 401 {'erreur': 'Session requise : connectez-vous sur /admin/connexion.'}"
+    },
+    {
+      "controle": "GET /admin/ sans session → redirection vers la connexion",
+      "ok": true,
+      "detail": "HTTP 303 → /admin/connexion?suite=/admin/"
+    },
+    {
+      "controle": "GET /api/admin/etat sans session → 401 + message français",
+      "ok": true,
+      "detail": {
+        "erreur": "Session requise : connectez-vous sur /admin/connexion."
+      }
+    },
+    {
+      "controle": "login mot de passe faux → 401",
+      "ok": true,
+      "detail": "HTTP 401 {'erreur': 'Identifiants incorrects.'}"
+    },
+    {
+      "controle": "login valide → 204",
+      "ok": true,
+      "detail": "HTTP 204"
+    },
+    {
+      "controle": "cookie de session HttpOnly + SameSite=Lax + Path=/",
+      "ok": true,
+      "detail": "HttpOnly; Max-Age=43200; Path=/; SameSite=lax"
+    },
+    {
+      "controle": "cookie sans attribut Secure en HTTP local",
+      "ok": true,
+      "detail": "correct hors HTTPS"
+    },
+    {
+      "controle": "GET /api/auth/moi avec session → email du staff",
+      "ok": true,
+      "detail": {
+        "email": "direction@belle-epoque-rouen.fr",
+        "nom": "Direction — La Belle Époque"
+      }
+    },
+    {
+      "controle": "GET /api/admin/etat → 200",
+      "ok": true,
+      "detail": "1389 réservations, 141 clients"
+    },
+    {
+      "controle": "/etat : nombre de réservations identique à SQL",
+      "ok": true,
+      "detail": "API 1389 / SQL 1389"
+    },
+    {
+      "controle": "/etat : nombre de clients identique à SQL",
+      "ok": true,
+      "detail": "API 141 / SQL 141"
+    },
+    {
+      "controle": "couverts confirmés du jour identiques (API /etat vs SQL)",
+      "ok": true,
+      "detail": "API 70 / SQL 70"
+    },
+    {
+      "controle": "GET /api/disponibilites → 24 créneaux (9 midi + 15 soir)",
+      "ok": true,
+      "detail": "HTTP 200, 24 créneaux"
+    },
+    {
+      "controle": "créneaux futurs disponibles avec places restantes > 0",
+      "ok": true,
+      "detail": "24 créneaux disponibles demain"
+    },
+    {
+      "controle": "créneaux passés du jour marqués indisponibles",
+      "ok": true,
+      "detail": "sans objet à cette heure : aucun créneau du jour n'est encore passé"
+    },
+    {
+      "controle": "8 entrées invalides → 422 avec message français, aucune trace serveur",
+      "ok": true,
+      "detail": "8/8 conformes"
+    },
+    {
+      "controle": "POST /api/reservations → 201 + référence TB-XXXX",
+      "ok": true,
+      "detail": "HTTP 201 réf TB-BWDH statut attente"
+    },
+    {
+      "controle": "réponse de création contient le récapitulatif complet",
+      "ok": true,
+      "detail": "Automate Test"
+    },
+    {
+      "controle": "deuxième envoi < 2 min → 200 et même référence (dédoublonnage)",
+      "ok": true,
+      "detail": "HTTP 200 réf TB-BWDH"
+    },
+    {
+      "controle": "une seule ligne en base pour ce doublon",
+      "ok": true,
+      "detail": "1 ligne(s)"
+    },
+    {
+      "controle": "PATCH confirmer (attente → confirmée) → 200",
+      "ok": true,
+      "detail": "HTTP 200 statut confirmee"
+    },
+    {
+      "controle": "PATCH confirmer deux fois → 409",
+      "ok": true,
+      "detail": "HTTP 409 {'erreur': \"Cette action n'est pas possible pour ce statut.\"}"
+    },
+    {
+      "controle": "PATCH arriver sur date future → 409 (jamais d'arrivée anticipée)",
+      "ok": true,
+      "detail": "HTTP 409 {'erreur': \"Cette action n'est pas possible pour ce statut.\"}"
+    },
+    {
+      "controle": "PATCH annuler → 200 statut annulee + motif",
+      "ok": true,
+      "detail": "HTTP 200 annulee"
+    },
+    {
+      "controle": "PATCH terminer après annulation → 409",
+      "ok": true,
+      "detail": "HTTP 409"
+    },
+    {
+      "controle": "GET détail → historique des transitions journalisé",
+      "ok": true,
+      "detail": "3 événements : creation, confirmer, annuler"
+    },
+    {
+      "controle": "GET /api/admin/reservations?filtre=futures&q=Automate → la ligne apparaît",
+      "ok": true,
+      "detail": "total 1 page 1/1"
+    },
+    {
+      "controle": "créneau saturé : les demandes finissent en 409 (jamais 500)",
+      "ok": true,
+      "detail": "séquence [201, 201, 201, 409, 409, 409]"
+    },
+    {
+      "controle": "rafale : 10 créations acceptées, la 11e refusée en 429",
+      "ok": true,
+      "detail": "codes [201, 201, 201, 201, 201, 201, 201, 201, 201, 201, 429, 429], premier 429 à l'envoi n°11, Retry-After 60"
+    },
+    {
+      "controle": "GET /api/admin/clients → visites / no-shows / dernière visite",
+      "ok": true,
+      "detail": "155 clients"
+    },
+    {
+      "controle": "PATCH /api/admin/parametres → valeur enregistrée puis restaurée",
+      "ok": true,
+      "detail": "31.5 → 33.5 → 31.5"
+    },
+    {
+      "controle": "PATCH créneau invalide → 422",
+      "ok": true,
+      "detail": "HTTP 422 {'erreur': 'Les créneaux du midi : format HH:MM attendu (reçu « 25:00 »).'}"
+    },
+    {
+      "controle": "GET /api/admin/stats : 30 jours de couverts identiques à SQL",
+      "ok": true,
+      "detail": "30 jours comparés, écarts aucun"
+    },
+    {
+      "controle": "nettoyage des données de test",
+      "ok": true,
+      "detail": "14 réservations de test supprimées"
+    }
+  ]
+}
