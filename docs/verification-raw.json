@@ -1,0 +1,483 @@
+{
+ "phases": {
+  "rendu_1440": {
+   "apercu": {
+    "h1": [
+     "Aperçu"
+    ],
+    "scrollW": 1440,
+    "clientW": 1440,
+    "rows": 4,
+    "shot": "/root/tablee/docs/captures/apercu-1440.png"
+   },
+   "reservations": {
+    "h1": [
+     "Réservations"
+    ],
+    "scrollW": 1425,
+    "clientW": 1425,
+    "rows": 40,
+    "shot": "/root/tablee/docs/captures/reservations-1440.png"
+   },
+   "service": {
+    "h1": [
+     "Service"
+    ],
+    "scrollW": 1425,
+    "clientW": 1425,
+    "rows": 0,
+    "shot": "/root/tablee/docs/captures/service-1440.png"
+   },
+   "clients": {
+    "h1": [
+     "Clients"
+    ],
+    "scrollW": 1425,
+    "clientW": 1425,
+    "rows": 80,
+    "shot": "/root/tablee/docs/captures/clients-1440.png"
+   },
+   "statistiques": {
+    "h1": [
+     "Statistiques"
+    ],
+    "scrollW": 1425,
+    "clientW": 1425,
+    "rows": 30,
+    "shot": "/root/tablee/docs/captures/statistiques-1440.png"
+   },
+   "parametres": {
+    "h1": [
+     "Paramètres"
+    ],
+    "scrollW": 1425,
+    "clientW": 1425,
+    "rows": 0,
+    "shot": "/root/tablee/docs/captures/parametres-1440.png"
+   }
+  },
+  "before": {
+   "couverts": 40,
+   "remplissage": "42",
+   "ca": "882.00",
+   "prochaine": "21:45"
+  },
+  "arrivee": {
+   "id": "res-1045",
+   "arrive_le_pose": true,
+   "kpi_apres": 40
+  },
+  "confirmation": {
+   "drawer_ouvert": true,
+   "actions": [
+    "confirmer",
+    "annuler"
+   ],
+   "statut_store": "confirmee",
+   "badge": "Confirmée"
+  },
+  "persistance_confirmation": {
+   "apres_reload": "confirmee",
+   "attendu": "confirmee"
+  },
+  "compteur_confirmation": {
+   "avant": 40,
+   "apres": 40,
+   "delta_attendu": 4,
+   "delta_mesure": 0
+  },
+  "annulation": {
+   "statut": "annulee",
+   "motif": "Client souffrant — test navigateur",
+   "body_ouverts": false
+  },
+  "compteur_annulation": {
+   "avant": 40,
+   "apres": 40,
+   "delta_attendu": -2,
+   "delta_mesure": 0
+  },
+  "persistance_annulation": {
+   "statut_apres_reload": "annulee",
+   "motif_apres_reload": "Client souffrant — test navigateur"
+  },
+  "compteur_confirmation_jour": {
+   "resa": "res-1048",
+   "heure": "22:30",
+   "couverts": 3,
+   "bouton_present": true,
+   "avant": 38,
+   "apres": 41,
+   "delta_mesure": 3,
+   "delta_attendu": 3,
+   "apres_reload": 41
+  },
+  "compteur_annulation_jour": {
+   "resa": "res-1046",
+   "heure": "22:00",
+   "couverts": 2,
+   "avant": 40,
+   "apres": 38,
+   "delta_mesure": -2,
+   "delta_attendu": -2,
+   "drawer_ferme_par_echap": true,
+   "apres_reload": 38
+  },
+  "filtres": {
+   "detail": [
+    {
+     "cas": "Toutes",
+     "attendu": 1414,
+     "rendues": 40,
+     "attendu_rendu": 40,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "1 414 réservations · page 1/36 · 1–40"
+    },
+    {
+     "cas": "Aujourd'hui",
+     "attendu": 15,
+     "rendues": 15,
+     "attendu_rendu": 15,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "15 réservations · page 1/1 · 1–15"
+    },
+    {
+     "cas": "Passées",
+     "attendu": 1034,
+     "rendues": 40,
+     "attendu_rendu": 40,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "1 034 réservations · page 1/26 · 1–40"
+    },
+    {
+     "cas": "Futures",
+     "attendu": 365,
+     "rendues": 40,
+     "attendu_rendu": 40,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "365 réservations · page 1/10 · 1–40"
+    },
+    {
+     "cas": "Passées + no-show",
+     "attendu": 53,
+     "rendues": 40,
+     "attendu_rendu": 40,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "53 réservations · page 1/2 · 1–40"
+    },
+    {
+     "cas": "Passées + client Sarah Fournier",
+     "attendu": 10,
+     "rendues": 10,
+     "attendu_rendu": 10,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "10 réservations · page 1/1 · 1–10 · recherche « Sarah Fournier »"
+    },
+    {
+     "cas": "Futures + client Sarah Fournier",
+     "attendu": 0,
+     "rendues": 0,
+     "attendu_rendu": 0,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "0 réservations · page 1/1 · recherche « Sarah Fournier »"
+    },
+    {
+     "cas": "Recherche Manon Chevalier",
+     "attendu": 17,
+     "rendues": 17,
+     "attendu_rendu": 17,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "17 réservations · page 1/1 · 1–17 · recherche « Manon Chevalier »"
+    },
+    {
+     "cas": "Tri décroissant",
+     "attendu": 1034,
+     "rendues": 40,
+     "attendu_rendu": 40,
+     "conforme": true,
+     "dates_conformes": true,
+     "statuts_conformes": true,
+     "ligne_resultat": "1 034 réservations · page 1/26 · 1–40"
+    }
+   ],
+   "resa_passee_testee": "res-0003",
+   "presente_dans_passees": true,
+   "presente_dans_futures": false,
+   "nb_passees_rendues_pour_ce_client": 10,
+   "nb_futures_rendues_pour_ce_client": 0
+  },
+  "clavier": {
+   "sequence_haut": [
+    "A|Aller au contenu|in=false",
+    "A|Aperçu|in=false",
+    "A|Réservations|in=false",
+    "A|Service|in=false",
+    "A|Clients|in=false",
+    "A|Statistiques|in=false",
+    "A|Paramètres|in=false",
+    "BUTTON|Aujourd’hui|in=false",
+    "BUTTON|Futures|in=false",
+    "BUTTON|Passées|in=false"
+   ],
+   "nav_liens_atteints": true,
+   "focus_ouverture": "BODY|Aller au contenu\n\n\n  \n    |in=false",
+   "tab_dans_panneau": [
+    "BUTTON|Fermer le panneau (Échap)|in=true",
+    "A|06 41 27 97 53|in=true",
+    "A|farida.nguyen@example.fr|in=true",
+    "BUTTON|Annuler|in=true",
+    "BUTTON|Fermer|in=true",
+    "BUTTON|Fermer le panneau (Échap)|in=true",
+    "A|06 41 27 97 53|in=true",
+    "A|farida.nguyen@example.fr|in=true",
+    "BUTTON|Annuler|in=true",
+    "BUTTON|Fermer|in=true",
+    "BUTTON|Fermer le panneau (Échap)|in=true",
+    "A|06 41 27 97 53|in=true"
+   ],
+   "piege_focus": true,
+   "echap_ferme": true
+  },
+  "mobile_390": {
+   "apercu": {
+    "sw": 390,
+    "cw": 390,
+    "shot": "/root/tablee/docs/captures/apercu-390.png"
+   },
+   "reservations": {
+    "sw": 390,
+    "cw": 390,
+    "shot": "/root/tablee/docs/captures/reservations-390.png"
+   },
+   "service": {
+    "sw": 390,
+    "cw": 390,
+    "shot": "/root/tablee/docs/captures/service-390.png"
+   },
+   "clients": {
+    "sw": 390,
+    "cw": 390,
+    "shot": ""
+   },
+   "statistiques": {
+    "sw": 390,
+    "cw": 390,
+    "shot": ""
+   },
+   "parametres": {
+    "sw": 390,
+    "cw": 390,
+    "shot": ""
+   }
+  },
+  "contraste_et_cibles": {
+   "contrastProblems": [],
+   "minRatio": 5.16,
+   "minEl": "Aujourd'hui, mardi 8 décembre 2026",
+   "cibles_trop_petites": [],
+   "nb_controles": 13
+  },
+  "parametres": {
+   "enregistre_ticket": 34,
+   "enregistre_ville": "Rouen (test)",
+   "apres_reload_ticket": 34,
+   "apres_reload_ville": "Rouen (test)",
+   "restaure_ticket": 31.5,
+   "erreur_creneau_affichee": true,
+   "message": "Midi — Format HH:MM attendu : 25:99"
+  },
+  "reset": {
+   "avant": {
+    "n": 1414,
+    "meta": {
+     "version": 1,
+     "anchorDate": "2026-12-08",
+     "generatedAt": "2026-12-08T21:21:54.755Z",
+     "seed": "tablee|2026-12-08",
+     "demo": true
+    },
+    "resto": "La Belle Époque"
+   },
+   "apres": {
+    "n": 1414,
+    "meta": {
+     "version": 1,
+     "anchorDate": "2026-12-08",
+     "generatedAt": "2026-12-08T21:31:36.406Z",
+     "seed": "tablee|2026-12-08",
+     "demo": true
+    },
+    "resto": "La Belle Époque",
+    "ticket": 31.5
+   }
+  },
+  "dom_final": {
+   "apercu": {
+    "shot": "/root/tablee/docs/captures/apercu-1440.png",
+    "demoPill": true,
+    "h1Count": 1,
+    "scrollW": 1440,
+    "kpis": [
+     {
+      "k": "kpi-couverts",
+      "v": "40",
+      "t": "40 / 96"
+     },
+     {
+      "k": "kpi-remplissage",
+      "v": "42",
+      "t": "42 %"
+     },
+     {
+      "k": "kpi-prochaine",
+      "v": "21:45",
+      "t": "21:45"
+     },
+     {
+      "k": "kpi-ca",
+      "v": "882.00",
+      "t": "882,00 €"
+     }
+    ],
+    "arrivals": 4
+   },
+   "reservations": {
+    "shot": "/root/tablee/docs/captures/reservations-1440.png",
+    "demoPill": true,
+    "h1Count": 1,
+    "scrollW": 1425
+   },
+   "service": {
+    "shot": "/root/tablee/docs/captures/service-1440.png",
+    "demoPill": true,
+    "h1Count": 1,
+    "scrollW": 1425
+   },
+   "clients": {
+    "shot": "/root/tablee/docs/captures/clients-1440.png",
+    "demoPill": true,
+    "h1Count": 1,
+    "scrollW": 1425
+   },
+   "statistiques": {
+    "shot": "/root/tablee/docs/captures/statistiques-1440.png",
+    "demoPill": true,
+    "h1Count": 1,
+    "scrollW": 1425,
+    "kpis": [
+     {
+      "k": "stat-7j",
+      "v": "341"
+     },
+     {
+      "k": "stat-noshow",
+      "v": "5.3"
+     },
+     {
+      "k": "stat-annulation",
+      "v": "3.3"
+     }
+    ]
+   },
+   "parametres": {
+    "shot": "/root/tablee/docs/captures/parametres-1440.png",
+    "demoPill": true,
+    "h1Count": 1,
+    "scrollW": 1425
+   },
+   "drawer_shot": "/root/tablee/docs/captures/reservations-panneau-1440.png"
+  },
+  "ressources_externes": [],
+  "etats": {
+   "vide_recherche": true,
+   "service_vide": true
+  }
+ },
+ "errors": [],
+ "console_warns": [],
+ "seed": {
+  "meta": {
+   "version": 1,
+   "anchorDate": "2026-12-08",
+   "generatedAt": "2026-12-08T21:21:54.755Z",
+   "seed": "tablee|2026-12-08",
+   "demo": true
+  },
+  "reservations": 1414,
+  "clients": 138,
+  "tables": 12,
+  "restaurant": {
+   "nom": "La Belle Époque",
+   "ville": "Rouen",
+   "capacite": 48,
+   "dureeServiceMin": 90,
+   "ticketMoyen": 31.5
+  },
+  "creneaux": {
+   "midi": [
+    "12:00",
+    "12:15",
+    "12:30",
+    "12:45",
+    "13:00",
+    "13:15",
+    "13:30",
+    "13:45",
+    "14:00"
+   ],
+   "soir": [
+    "19:00",
+    "19:15",
+    "19:30",
+    "19:45",
+    "20:00",
+    "20:15",
+    "20:30",
+    "20:45",
+    "21:00",
+    "21:15",
+    "21:30",
+    "21:45",
+    "22:00",
+    "22:15",
+    "22:30"
+   ]
+  }
+ },
+ "targets": {
+  "confirm": {
+   "id": "res-1071",
+   "date": "2026-12-10",
+   "heure": "13:15",
+   "couverts": 4,
+   "client": "Pascal Huguet"
+  },
+  "cancel": {
+   "id": "res-1159",
+   "date": "2026-12-16",
+   "heure": "13:15",
+   "couverts": 2,
+   "client": "Valérie Maillard"
+  },
+  "past_only_client": "Sarah Fournier",
+  "future_only_client": null,
+  "search_client": "Manon Chevalier"
+ },
+ "errors_total_after_actions": []
+}

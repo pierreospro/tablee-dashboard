@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tablée — Dashboard restaurateur (démonstration)</title>
+<meta name="description" content="Démonstration statique d'un dashboard de réservations pour un restaurant indépendant : aperçu du jour, réservations, service, clients, statistiques.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d5b48'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='17' font-weight='600' fill='%23fff' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+<a class="skip" href="#main" data-skip>Aller au contenu</a>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">T</span>
+      <div>
+        <strong>Tablée</strong>
+        <span class="brand-sub">Dashboard</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="#/apercu" data-nav="apercu">Aperçu</a>
+      <a href="#/reservations" data-nav="reservations">Réservations</a>
+      <a href="#/service" data-nav="service">Service</a>
+      <a href="#/clients" data-nav="clients">Clients</a>
+      <a href="#/statistiques" data-nav="statistiques">Statistiques</a>
+      <a href="#/parametres" data-nav="parametres">Paramètres</a>
+    </nav>
+
+    <div class="side-foot">
+      <span class="demo-pill" data-testid="demo-pill">Démonstration — données fictives</span>
+      <p class="side-resto" id="side-resto">Chargement…</p>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-main">
+        <h1 id="page-title">Aperçu</h1>
+        <p class="sub" id="page-sub">Aujourd'hui</p>
+      </div>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="view" id="view" aria-busy="true">
+        <div class="skeleton" role="status">
+          <span class="sr-only">Chargement des données de démonstration…</span>
+          <div class="sk-bar"></div>
+          <div class="sk-cards"><i></i><i></i><i></i><i></i></div>
+          <div class="sk-block"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="drawer-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <div class="noscript">
+    <strong>Tablée</strong> est une application JavaScript : activez JavaScript pour voir la démonstration.
+  </div>
+</noscript>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

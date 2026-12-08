@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "restaurant": {
+    "id": "resto-belle-epoque",
+    "nom": "La Belle Époque",
+    "ville": "Rouen",
+    "adresse": "24 rue du Gros-Horloge, 76000 Rouen",
+    "telephone": "02 35 71 42 18",
+    "email": "contact@belle-epoque-rouen.fr",
+    "capacite": 48,
+    "capaciteMidi": 48,
+    "capaciteSoir": 48,
+    "ticketMoyen": 31.5,
+    "dureeServiceMin": 90,
+    "creneauxMidi": ["12:00", "12:15", "12:30", "12:45", "13:00", "13:15", "13:30", "13:45", "14:00"],
+    "creneauxSoir": ["19:00", "19:15", "19:30", "19:45", "20:00", "20:15", "20:30", "20:45", "21:00", "21:15", "21:30", "21:45", "22:00", "22:15", "22:30"]
+  },
+  "tables": [
+    { "id": "T1", "nom": "T1", "places": 2, "zone": "Salle" },
+    { "id": "T2", "nom": "T2", "places": 2, "zone": "Salle" },
+    { "id": "T3", "nom": "T3", "places": 2, "zone": "Salle" },
+    { "id": "T4", "nom": "T4", "places": 4, "zone": "Salle" },
+    { "id": "T5", "nom": "T5", "places": 4, "zone": "Salle" },
+    { "id": "T6", "nom": "T6", "places": 4, "zone": "Salle" },
+    { "id": "T7", "nom": "T7", "places": 4, "zone": "Véranda" },
+    { "id": "T8", "nom": "T8", "places": 4, "zone": "Véranda" },
+    { "id": "T9", "nom": "T9", "places": 4, "zone": "Véranda" },
+    { "id": "T10", "nom": "T10", "places": 6, "zone": "Salle" },
+    { "id": "T11", "nom": "T11", "places": 6, "zone": "Mezzanine" },
+    { "id": "T12", "nom": "T12", "places": 6, "zone": "Mezzanine" }
+  ],
+  "pools": {
+    "prenoms": ["Camille", "Julien", "Sophie", "Marc", "Élodie", "Thomas", "Nadia", "Vincent", "Claire", "Antoine", "Manon", "Hugo", "Léa", "Karim", "Pascale", "Guillaume", "Inès", "Olivier", "Chloé", "Rachid", "Anne-Sophie", "Mathieu", "Sarah", "Bruno", "Amélie", "Yanis", "Valérie", "Nicolas", "Fatou", "Romain", "Hélène", "Samuel", "Lucie", "Damien", "Farida", "Bertrand", "Alice", "Étienne", "Myriam", "Théo", "Céline", "Pascal", "Julie", "Malik", "Sandrine", "Grégoire", "Noémie", "Philippe", "Awa", "Sébastien", "Delphine", "Adrien", "Léonie", "Tarek", "Martine", "Bastien", "Ophélie", "Jean-Marc", "Salima", "Rémi"],
+    "noms": ["Lefèvre", "Morel", "Dupuis", "Lambert", "Renault", "Petit", "Garnier", "Chevalier", "Roussel", "Blanchard", "Fournier", "Marchand", "Dumas", "Lemoine", "Dubois", "Rousseau", "Vasseur", "Colin", "Fontaine", "Besson", "Joubert", "Maillard", "Barbier", "Perrin", "Courtois", "Leclerc", "Huguet", "Fauvel", "Tanguy", "Delaunay", "Bonnet", "Marchal", "Lemaître", "Caron", "Da Silva", "Nguyen", "Benali", "Coste", "Peltier", "Rivière"],
+    "preferences": [
+      "Table calme, loin du passe",
+      "Préfère la banquette",
+      "Déjeuner d'affaires : service rapide apprécié",
+      "Vient avec un enfant en bas âge",
+      "Préfère la mezzanine",
+      "Client fidèle du service du soir",
+      "Demande la table 2 quand elle est libre",
+      "Vient souvent en groupe de 6",
+      "Aime être placé près de la fenêtre",
+      "Souhaite éviter la véranda en hiver"
+    ],
+    "allergies": ["Fruits à coque", "Gluten", "Lactose", "Fruits de mer", "Arachides", "Œuf"],
+    "notes": [
+      "Anniversaire : bougie sur le dessert",
+      "Chaise haute nécessaire",
+      "Table près de la fenêtre demandée",
+      "Repas d'affaires, facture au nom de la société",
+      "Arrivée possible avec 10 min de retard",
+      "Souhaite partir avant 13h30",
+      "Allergie signalée au téléphone",
+      "Deux additions séparées"
+    ],
+    "motifsAnnulation": [
+      "Empêchement de dernière minute",
+      "Changement de programme",
+      "Réservation en double",
+      "Client souffrant",
+      "Effectif réduit"
+    ]
+  }
+}
