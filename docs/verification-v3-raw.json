@@ -1,7 +1,7 @@
 {
   "date": "2026-12-09",
   "base": "http://127.0.0.1:8800",
-  "controles": 54,
+  "controles": 55,
   "echecs": 0,
   "resultats": [
     {
@@ -102,7 +102,7 @@
     {
       "controle": "POST /api/reservations → 201 + référence TB-XXXX",
       "ok": true,
-      "detail": "HTTP 201 réf TB-SW8L statut attente"
+      "detail": "HTTP 201 réf TB-KSDW statut attente"
     },
     {
       "controle": "réponse de création contient le récapitulatif complet",
@@ -112,7 +112,7 @@
     {
       "controle": "deuxième envoi < 2 min → 200 et même référence (dédoublonnage)",
       "ok": true,
-      "detail": "HTTP 200 réf TB-SW8L"
+      "detail": "HTTP 200 réf TB-KSDW"
     },
     {
       "controle": "une seule ligne en base pour ce doublon",
@@ -162,7 +162,7 @@
     {
       "controle": "réservation créée pour le parcours d'annulation → 201",
       "ok": true,
-      "detail": "HTTP 201 réf TB-ZSAW 2027-01-26 12:00"
+      "detail": "HTTP 201 réf TB-NZLW 2027-01-26 12:00"
     },
     {
       "controle": "référence inconnue → 404 générique",
@@ -182,12 +182,12 @@
     {
       "controle": "POST /api/annulation (téléphone à points) → 200 statut annulee",
       "ok": true,
-      "detail": "HTTP 200 {\"reference\": \"TB-ZSAW\", \"statut\": \"annulee\", \"date\": \"2027-01-26\", \"heure\": \"12:00\", \"couverts\": 2, \"annuleeLe\": \"2026-12-09T16:44:53Z\", \"motif\": \"Annulation e"
+      "detail": "HTTP 200 {\"reference\": \"TB-NZLW\", \"statut\": \"annulee\", \"date\": \"2027-01-26\", \"heure\": \"12:00\", \"couverts\": 2, \"annuleeLe\": \"2026-12-09T17:34:17Z\", \"motif\": \"Annulation e"
     },
     {
       "controle": "base : statut, motif par défaut et maj_le alignés sur la réponse",
       "ok": true,
-      "detail": "statut annulee · motif « Annulation en ligne » · maj_le 2026-12-09T16:44:53Z"
+      "detail": "statut annulee · motif « Annulation en ligne » · maj_le 2026-12-09T17:34:17Z"
     },
     {
       "controle": "audit : événement « annuler » avec par='site public'",
@@ -233,6 +233,11 @@
       "controle": "aucune suppression : le nombre de lignes ne bouge pas",
       "ok": true,
       "detail": "1394 avant → 1394 après l'annulation"
+    },
+    {
+      "controle": "créneau du jour déjà commencé → refus ; créneau encore à venir → accepté",
+      "ok": true,
+      "detail": "commencé : « Le créneau de 18:34 a déjà commencé : l'annulation e » · à venir : « annulable »"
     },
     {
       "controle": "GET /annulation → 200, noindex, un seul h1, aucun CDN",

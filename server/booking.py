@@ -29,7 +29,7 @@ import unicodedata
 from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from . import db
 
@@ -731,7 +731,7 @@ def _cancel_row(conn: sqlite3.Connection, reference: str) -> sqlite3.Row | None:
     )
 
 
-def _cancel_blocker(row: sqlite3.Row, restaurant: dict[str, Any]) -> str:
+def _cancel_blocker(row: sqlite3.Row | Mapping[str, Any], restaurant: dict[str, Any]) -> str:
     """Raison (destinée au client) pour laquelle l'annulation est refusée, '' sinon.
 
     Appelée seulement après correspondance du couple référence/téléphone : les

@@ -94,6 +94,29 @@ def fixture(note: str, statut: str, date_iso: str, heure: str, couverts: int, te
     }
 
 
+def purge_test_rows() -> int:
+    """Supprime les réservations de test (note « TEST-AUTO ») et leurs traces.
+
+    Appelée avant les contrôles — une exécution interrompue laisse des lignes
+    qui fausseraient le dédoublonnage (« une seule ligne en base ») ou la
+    saturation d'un créneau — et après, pour rendre la base telle qu'elle était.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        ids = [row[0] for row in conn.execute("SELECT id FROM reservations WHERE note LIKE 'TEST-AUTO%'")]
+        for resa_id in ids:
+            conn.execute("DELETE FROM resa_events WHERE resa_id = ?", (resa_id,))
+            conn.execute("DELETE FROM resa_tables WHERE resa_id = ?", (resa_id,))
+            conn.execute("DELETE FROM reservations WHERE id = ?", (resa_id,))
+        conn.execute(
+            "DELETE FROM clients WHERE telephone LIKE '06 99%' AND id NOT IN (SELECT client_id FROM reservations)"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return len(ids)
+
+
 def credentials() -> tuple[str, str]:
     text = ACCESS.read_text("utf-8")
     email = re.search(r"Identifiant\s*:\s*(\S+)", text).group(1)
@@ -112,6 +135,9 @@ def query(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
 
 def main() -> int:
     email, password = credentials()
+    restants = purge_test_rows()
+    if restants:
+        print(f"… {restants} réservation(s) de test d'une exécution précédente supprimée(s) avant les contrôles\n")
     # Le serveur raisonne en Europe/Paris ; la machine peut être en UTC. Entre 00:00 et
     # 01:00 heure de Paris, `date.today()` renvoie encore la veille et le serveur refuse
     # cette date comme passée (422) : `services` manque alors et le script plante.
@@ -523,6 +549,34 @@ def main() -> int:
         f"{total_avant} avant → {total_apres} après l'annulation",
     )
 
+    # règle « créneau du jour déjà commencé » : contrôle unitaire, car l'état
+    # dépend de l'heure d'exécution et une fixture datée du jour ne serait pas
+    # déterministe (la suite peut tourner à 9 h comme à 22 h).
+    # `tools/` est le point d'entrée : le dépôt n'est pas sur sys.path.
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from server import booking as règles  # noqa: E402 - import après ajustement du chemin
+
+    maintenant = règles.now_local()
+    essai = {
+        "statut": "confirmee",
+        "date": maintenant.date().isoformat(),
+        "heure": f"{maintenant.hour:02d}:{maintenant.minute:02d}",
+    }
+    raison_demarre = règles._cancel_blocker(essai, {"telephone": "02 35 71 42 18"})
+    if maintenant.hour <= 21:
+        raison_a_venir = règles._cancel_blocker(
+            {**essai, "heure": f"{maintenant.hour + 1:02d}:{maintenant.minute:02d}"},
+            {"telephone": "02 35 71 42 18"},
+        )
+    else:  # pragma: no cover - fin de soirée
+        raison_a_venir = ""
+    check(
+        "créneau du jour déjà commencé → refus ; créneau encore à venir → accepté",
+        "déjà commencé" in raison_demarre and raison_a_venir == "",
+        f"commencé : « {raison_demarre[:52]} » · à venir : « {raison_a_venir or 'annulable'} »",
+    )
+
     # la page publique répond et reste hors index
     page = httpx.get(f"{BASE}/annulation", timeout=20)
     externes = [u for u in re.findall(r"https?://[^\"'<> ]+", page.text) if "www.w3.org" not in u]
@@ -635,21 +689,8 @@ def main() -> int:
     )
 
     # ── 12. Nettoyage ─────────────────────────────────────────────────────
-    cleaned = query("SELECT id FROM reservations WHERE note LIKE 'TEST-AUTO%'")
-    ids = [row["id"] for row in cleaned]
-    conn = sqlite3.connect(DB_PATH)
-    try:
-        for resa_id in ids:
-            conn.execute("DELETE FROM resa_events WHERE resa_id = ?", (resa_id,))
-            conn.execute("DELETE FROM resa_tables WHERE resa_id = ?", (resa_id,))
-            conn.execute("DELETE FROM reservations WHERE id = ?", (resa_id,))
-        conn.execute(
-            "DELETE FROM clients WHERE telephone LIKE '06 99%' AND id NOT IN (SELECT client_id FROM reservations)"
-        )
-        conn.commit()
-    finally:
-        conn.close()
-    check("nettoyage des données de test", len(ids) > 0, f"{len(ids)} réservations de test supprimées")
+    ids = purge_test_rows()
+    check("nettoyage des données de test", ids > 0, f"{ids} réservations de test supprimées")
 
     failed = [item for item in results if not item["ok"]]
     RAW_OUT.parent.mkdir(parents=True, exist_ok=True)

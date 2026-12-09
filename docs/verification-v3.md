@@ -32,18 +32,21 @@ Décisions notables :
    deux annulations simultanées ne peuvent pas produire deux états, la seconde
    voit la première (même logique que la création `BEGIN IMMEDIATE`).
 
-## 2. Suite de contrôles serveur — 54/54
+## 2. Suite de contrôles serveur — 55/55
 
 `python3 tools/check_api.py` (sortie brute : `docs/verification-v3-raw.json`).
-Détail des contrôles ajoutés :
+La suite purge d'abord les éventuelles lignes `TEST-AUTO` laissées par une
+exécution interrompue (une ligne résiduelle faussait le dédoublonnage et la
+saturation d'un créneau), puis exécute les contrôles. Détail des contrôles
+ajoutés :
 
 | Contrôle | Mesuré |
 |---|---|
-| Réservation créée pour le parcours | `201` réf `TB-ZSAW` 2027-01-26 12:00 |
+| Réservation créée pour le parcours | `201` réf `TB-NZLW` 2027-01-26 12:00 |
 | Référence inconnue (`TB-ZZZZ`) | `404 « Aucune réservation ne correspond à ces informations. »` |
 | Référence en minuscules + téléphone `+33` | `200`, `annulable: true`, `nom « Annulation Test »` |
 | Vérification n'écrit rien | statut en base : `attente` |
-| Annulation, téléphone saisi `06.99.55.00.01` | `200`, `statut « annulee »`, `annuleeLe 2026-12-09T16:44:53Z` |
+| Annulation, téléphone saisi `06.99.55.00.01` | `200`, `statut « annulee »`, `annuleeLe 2026-12-09T17:34:17Z` |
 | Base après annulation | `statut=annulee`, `motif « Annulation en ligne »`, `maj_le` = `annuleeLe`, ≥ `cree_le` |
 | Événement d'audit | `annuler`, `attente → annulee`, `par=site public` |
 | Mauvais téléphone | `404` **identique octet pour octet** à la référence inconnue |
@@ -54,6 +57,7 @@ Détail des contrôles ajoutés :
 | Terminée (fixture SQL) | `409 « … déjà terminée … »` |
 | Réservation confirmée annulée | couverts comptés du jour `4 → 0` dans `/api/admin/etat` |
 | Suppression de ligne | `1394 avant → 1394 après` |
+| Créneau du jour déjà commencé / encore à venir | refus `« Le créneau de 18:34 a déjà commencé … »` / `annulable` (contrôle unitaire de la règle : l'état dépend de l'heure d'exécution) |
 | `GET /annulation` | `200`, `noindex`, `h1×1`, `0` URL externe (aucun CDN) |
 | Fenêtre du limiteur | `10` requêtes `/api/annulation*` comptées |
 | Rafale d'annulations | `[404×10, 429, 429]`, premier 429 au n°11, `Retry-After 60` |
