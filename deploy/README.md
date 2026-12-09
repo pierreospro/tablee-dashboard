@@ -1,15 +1,26 @@
-# Mise en ligne sur Vultr — mode opératoire
+# Mise en ligne — mode opératoire
 
-Objectif : `https://reservation.seinely.com` sert la page publique de réservation et le
-dashboard connecté, sur une instance Vultr (Paris), avec TLS Let's Encrypt.
+Deux chemins, selon ce qui existe déjà :
+
+| Situation | Script | Ce qu'il fait |
+|---|---|---|
+| Machine neuve (Ubuntu 24.04, rien dessus) | `deploy/provision.sh <IP>` | nginx + certbot + TLS Let's Encrypt + pare-feu |
+| **Serveur déjà en service avec Caddy sur :443** | `deploy/provision-caddy.sh <hôte>` | ajoute un bloc Caddy marqué, sans toucher aux sites existants |
+
+C'est le second qui a servi le 9 décembre 2026 sur `192.248.172.80` (la machine du studio :
+ComfyUI derrière `https://192.248.172.80` en basic auth, llama-server en 8090, nginx portfolio
+en 8080). Le bloc Tablée est délimité par `# >>> tablee …` / `# <<< tablee <<<`, remplacé à
+chaque exécution, et le reste du `Caddyfile` est sauvegardé avant modification
+(`Caddyfile.bak-<horodatage>`).
 
 ## 0. Prérequis
 
 | Élément | Où |
 |---|---|
-| Clé API Vultr (portée « Instances » suffit) | `~/.hermes/.env` → `VULTR_API_KEY=…` |
 | Clé SSH privée + publique | `/root/.ssh/gcp_seinely` et `.pub` (déjà utilisées sur les autres machines) |
-| Zone DNS `seinely.com` | panel IONOS → DNS |
+| Zone DNS `seinely.com` | panel IONOS → DNS (à faire avant le TLS si l'on veut le vrai nom) |
+| Clé API Vultr (seulement pour créer une machine) | `~/.hermes/.env` → `VULTR_API_KEY=…` |
+
 
 ## 1. Créer l'instance
 
@@ -72,6 +83,24 @@ ssh -i /root/.ssh/gcp_seinely root@<IP> 'cat /srv/tablee/var/demo-access.txt'   
 - **Mise à jour** : `git push` sur `main`, puis `bash deploy/provision.sh <IP>`.
 - **Certificat** : renouvellement automatique par le timer certbot fourni par le paquet.
   Contrôler une fois avec `certbot renew --dry-run`.
+
+## Bascule vers `reservation.seinely.com`
+
+Dès que l'enregistrement `A reservation → 192.248.172.80` existe chez IONOS :
+
+```bash
+dig +short reservation.seinely.com          # doit renvoyer 192.248.172.80
+ssh -i /root/.ssh/gcp_seinely root@192.248.172.80 \
+  'bash /root/provision-caddy.sh reservation.seinely.com'
+```
+
+Le script remplace le bloc marqué : l'ancien nom (sslip.io) disparaît, le nouveau certificat
+est demandé automatiquement par Caddy au premier accès. Rien d'autre à changer — les deux
+noms pointent vers la même instance, seule l'adresse publique change.
+
+Le nom `reservation-192-248-172-80.sslip.io` a servi de premier essai : `sslip.io` résout
+n'importe quelle IP écrite dans le nom, ce qui permet d'avoir un vrai certificat Let's Encrypt
+sans toucher au DNS. C'est une solution d'attente, pas une adresse à montrer à un client.
 
 ## Préparation TLS déjà vérifiée en local
 
