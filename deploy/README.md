@@ -13,6 +13,12 @@ en 8080). Le bloc Tablée est délimité par `# >>> tablee …` / `# <<< tablee 
 chaque exécution, et le reste du `Caddyfile` est sauvegardé avant modification
 (`Caddyfile.bak-<horodatage>`).
 
+`--ref <révision git>` déploie autre chose que `origin/main` (branche de correctif, étiquette) :
+
+```bash
+bash deploy/provision-caddy.sh reservation-192-248-172-80.sslip.io --ref origin/v0.3-annulation
+```
+
 ## 0. Prérequis
 
 | Élément | Où |

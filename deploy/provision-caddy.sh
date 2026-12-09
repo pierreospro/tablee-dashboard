@@ -1,21 +1,25 @@
 #!/usr/bin/env bash
 # Déploie Tablée sur un serveur DÉJÀ en service, où Caddy tient le port 443.
 #
-#   bash deploy/provision-caddy.sh <hôte-public> [--root /srv/tablee]
+#   bash deploy/provision-caddy.sh <hôte-public> [--root /srv/tablee] [--ref origin/main]
 #
 # Différence avec deploy/provision.sh (machine neuve) : on n'installe ni nginx,
 # ni certbot, on ne touche pas au pare-feu, et surtout on n'écrase AUCUN site
 # Caddy existant — on ajoute un bloc délimité par des marqueurs, remplacé à
 # chaque exécution, et on redémarre caddy-studio.
 #
+# `--ref` déploie une révision précise au lieu de `origin/main` (cas d'une
+# branche de correctif) ; la valeur est passée telle quelle à `git reset --hard`.
+#
 # Idempotent : relancé, il met à jour le code, réinstalle l'unité, redémarre le
 # service et réécrit le bloc Caddy. var/ (base, secret, audit) n'est jamais
 # touché : le seed ne tourne que si var/tablee.sqlite3 est absent.
 set -euo pipefail
 
-HOSTNAME_PUBLIC="${1:?usage: bash deploy/provision-caddy.sh <hôte-public> [--root …]}"
+HOSTNAME_PUBLIC="${1:?usage: bash deploy/provision-caddy.sh <hôte-public> [--root …] [--ref …]}"
 shift || true
 APP_ROOT="/srv/tablee"
+REF="origin/main"
 REPO="https://github.com/pierreospro/tablee-dashboard.git"
 CADDYFILE="/etc/caddy/Caddyfile"
 SERVICE="caddy-studio"
@@ -25,6 +29,7 @@ MARK_END="# <<< tablee <<<"
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) APP_ROOT="$2"; shift 2 ;;
+    --ref) REF="$2"; shift 2 ;;
     *) echo "option inconnue : $1" >&2; exit 2 ;;
   esac
 done
@@ -44,7 +49,7 @@ if [ -d "$APP_ROOT/.git" ]; then
   # git tourne en tant que `tablee` : le dépôt lui appartient, et root y verrait
   # une « dubious ownership » (refus de lecture depuis git 2.35).
   sudo -u tablee git -C "$APP_ROOT" fetch -q origin || true
-  sudo -u tablee git -C "$APP_ROOT" reset -q --hard origin/main
+  sudo -u tablee git -C "$APP_ROOT" reset -q --hard "$REF"
 else
   git clone -q "$REPO" "$APP_ROOT"
   chown -R tablee:tablee "$APP_ROOT"
