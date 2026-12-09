@@ -75,6 +75,17 @@ else
 fi
 
 say "5/8 · service systemd"
+# Réglages locaux, hors dépôt : le chemin d'entrée de démonstration est un jeton
+# secret, il ne doit pas être versionné (le dépôt est public).
+mkdir -p /etc/tablee
+chmod 700 /etc/tablee
+if [ ! -f /etc/tablee/env ]; then
+  JETON="demo-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  printf '# Réglages de l’instance Tablée (hors dépôt).\n# Supprimer TABLEE_DEMO_PATH puis redémarrer le service referme l’accès de démonstration.\nTABLEE_DEMO_PATH=%s\n' "$JETON" > /etc/tablee/env
+  chmod 600 /etc/tablee/env
+  echo "jeton de démonstration généré dans /etc/tablee/env"
+fi
+DEMO_PATH=$(sed -n 's/^TABLEE_DEMO_PATH=//p' /etc/tablee/env)
 install -m 644 "$APP_ROOT/deploy/tablee.service" /etc/systemd/system/tablee.service
 systemctl daemon-reload
 systemctl enable -q tablee
@@ -137,7 +148,8 @@ done
 say "Terminé"
 cat <<EOF
   page publique : https://$HOSTNAME_PUBLIC/
-  dashboard     : https://$HOSTNAME_PUBLIC/admin/
+  dashboard     : https://$HOSTNAME_PUBLIC/admin/        (connexion classique)
+  démo sans mot de passe : https://$HOSTNAME_PUBLIC/${DEMO_PATH:-—}
   accès de démo : cat $APP_ROOT/var/demo-access.txt
   journal       : journalctl -u tablee -n 50 --no-pager
   sauvegardes   : /var/backups/tablee (cron.daily, rétention 7 jours)

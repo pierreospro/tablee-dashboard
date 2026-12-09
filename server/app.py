@@ -14,6 +14,7 @@ anti-sniffing, écritures réservées au staff, rate limit sur la création.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from collections import deque
 from pathlib import Path
@@ -32,6 +33,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("tablee")
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Entrée de démonstration sans mot de passe : chemin secret, seulement si la
+# variable est posée dans l'environnement du service (jamais dans le dépôt).
+# Vide = comportement de production normal (login obligatoire).
+DEMO_PATH = (os.environ.get("TABLEE_DEMO_PATH") or "").strip().strip("/")
 PUBLIC_INDEX = ROOT / "public" / "index.html"
 ANNULATION_PAGE = ROOT / "public" / "annulation.html"
 LOGIN_PAGE = ROOT / "admin" / "connexion.html"
@@ -394,6 +400,42 @@ def page_annulation(response: Response):
     no_store(response)
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return FileResponse(ANNULATION_PAGE, media_type="text/html; charset=utf-8", headers=dict(response.headers))
+
+
+@app.get("/espace-restaurant")
+def espace_restaurant(request: Request):
+    """Cible du lien « Espace du restaurant » de la page publique.
+
+    - Mode démonstration ouverte (`TABLEE_DEMO_PATH` défini) : on renvoie vers le
+      chemin secret, qui ouvre une session sans mot de passe.
+    - Sinon : page de connexion habituelle.
+    """
+    if DEMO_PATH:
+        return RedirectResponse(f"/{DEMO_PATH}", status_code=303)
+    return RedirectResponse("/admin/", status_code=303)
+
+
+if DEMO_PATH:
+    @app.get("/" + DEMO_PATH, include_in_schema=False)
+    def demo_entree(request: Request):
+        """Entrée de démonstration : ouvre une session réelle, sans mot de passe.
+
+        Volontairement limité à un chemin non devinable, porté par une variable
+        d'environnement (jamais commitée). L'API n'est pas contournée pour
+        autant : c'est une vraie session signée qui est émise, donc tout le code
+        d'authentification et d'audit reste sur le chemin. Retirer la variable
+        et redémarrer le service referme l'accès immédiatement.
+        """
+        with db.session() as conn:
+            row = db.one(conn, "SELECT email FROM staff ORDER BY email LIMIT 1")
+        if not row:
+            raise booking.ApiError(503, "Aucun compte staff : démonstration indisponible.")
+        resp = RedirectResponse("/admin/", status_code=303)
+        auth.set_session_cookie(resp, auth.make_session(row["email"]), is_https(request))
+        booking.audit("auth.demo", "-", row["email"], client_ip(request))
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return resp
 
 
 @app.get("/admin", include_in_schema=False)

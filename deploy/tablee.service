@@ -11,6 +11,9 @@ Group=tablee
 WorkingDirectory=/srv/tablee
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
+# Réglages locaux (dont TABLEE_DEMO_PATH, le chemin d'entrée de démonstration).
+# Fichier hors dépôt, crée par deploy/provision-caddy.sh. Absent = login normal.
+EnvironmentFile=-/etc/tablee/env
 # uvicorn n'écoute que sur la boucle locale : nginx est le seul point d'entrée public.
 ExecStart=/srv/tablee/.venv/bin/uvicorn server.app:app \
     --host 127.0.0.1 --port 8800 --workers 1 \
