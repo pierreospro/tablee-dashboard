@@ -154,6 +154,9 @@ après nettoyage est cohérente avec leur suppression.
 
 ## 8. Contrôles externes après déploiement
 
+Révision déployée : `c253fcd` (`provision-caddy.sh --ref origin/v0.3-annulation`),
+base conservée (1 386 réservations).
+
 ```
 /healthz     200
 /annulation  200   cache-control: no-store, must-revalidate
@@ -163,6 +166,18 @@ après nettoyage est cohérente avec leur suppression.
 POST /api/annulation (couple inconnu)  404 {"erreur":"Aucune réservation ne correspond à ces informations."}
 démo statique GitHub Pages  200 (inchangée)
 ```
+
+Vérification d'annulation sur une réservation **réelle de la démo**
+(`TB-Y49J`, 2026-12-13 12:30, 4 couverts, confirmée), en lecture seule :
+
+| Requête | Résultat |
+|---|---|
+| `{reference:"tb-y49j", telephone:"06 39 76 36 28"}` | `200`, `nomComplet « Samuel Fournier »`, `annulable: true` |
+| même référence, téléphone `+33 6 39 76 36 28` | `200`, réponse identique |
+| même référence, `06 39 76 36 99` | `404` générique |
+
+Compteurs relus après ces appels : 1 386 réservations, 138 clients, 0
+événement — aucune écriture, comme attendu d'une route de vérification.
 
 ## 9. Limites connues
 
