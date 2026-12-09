@@ -1,0 +1,30 @@
+[Unit]
+Description=Tablée — réservation en ligne et dashboard (FastAPI/uvicorn)
+Documentation=https://github.com/pierreospro/tablee-dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tablee
+Group=tablee
+WorkingDirectory=/srv/tablee
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+# uvicorn n'écoute que sur la boucle locale : nginx est le seul point d'entrée public.
+ExecStart=/srv/tablee/.venv/bin/uvicorn server.app:app \
+    --host 127.0.0.1 --port 8800 --workers 1 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+
+# Durcissement : le processus ne peut écrire que dans var/ (base, secret, audit).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/tablee/var
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seinely — la fiche Google d'un restaurant, avant / après pilotage</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+    background: #eef1f4; color: #202124; padding: 34px 34px 30px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { width: 100%; max-width: 1640px; margin: 0 auto; }
+
+  /* ---------- icônes ---------- */
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .i { width: 15px; height: 15px; flex: 0 0 auto; fill: currentColor; display: block; }
+  .i.lg { width: 17px; height: 17px; }
+
+  /* ---------- étoiles ---------- */
+  .stars { position: relative; display: inline-block; width: 79px; height: 15px; vertical-align: -2px; }
+  .stars .bg, .stars .fg { display: flex; gap: 1px; position: absolute; top: 0; left: 0; }
+  .stars .fg { overflow: hidden; }
+  .stars .fg > div { display: flex; gap: 1px; }
+  .stars svg { width: 15px; height: 15px; flex: 0 0 15px; }
+  .stars .bg svg { fill: #dadce0; }
+  .stars .fg svg { fill: #fbbc04; }
+
+  /* ---------- en-tête ---------- */
+  .eyebrow { font-size: 12.5px; letter-spacing: .13em; text-transform: uppercase;
+             color: #5f6b7a; font-weight: 700; margin-bottom: 12px; }
+  h1 { font-size: 33px; line-height: 1.18; margin: 0 0 12px; font-weight: 700;
+       letter-spacing: -.015em; color: #101418; max-width: 1180px; }
+  .lede { margin: 0 0 22px; font-size: 15.5px; line-height: 1.55; color: #4a545f; max-width: 1120px; }
+  .lede b { color: #202124; font-weight: 600; }
+
+  /* ---------- bandeau d'écarts ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 0 0 24px; }
+  .kpi { background: #fff; border-radius: 12px; padding: 14px 16px 13px;
+         box-shadow: 0 1px 2px rgba(16,20,24,.06), 0 8px 20px rgba(16,20,24,.05); }
+  .kpi .k { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
+            color: #5f6368; font-weight: 800; margin-bottom: 8px; }
+  .kpi .vals { display: flex; align-items: baseline; gap: 7px; font-variant-numeric: tabular-nums; }
+  .kpi .a { font-size: 17px; font-weight: 700; color: #9aa0a6; text-decoration: line-through;
+            text-decoration-thickness: 1.5px; }
+  .kpi .arrow { color: #bdc3c9; font-size: 13px; }
+  .kpi .b { font-size: 21px; font-weight: 800; color: #137333; letter-spacing: -.01em; }
+  .kpi .u { font-size: 11px; color: #5f6368; margin-top: 5px; line-height: 1.4; }
+
+  /* ---------- colonnes ---------- */
+  .cols { display: flex; gap: 26px; align-items: stretch; }
+  .card { flex: 1 1 0; min-width: 0; background: #fff; border-radius: 16px;
+          box-shadow: 0 1px 2px rgba(16,20,24,.06), 0 10px 28px rgba(16,20,24,.07);
+          overflow: hidden; display: flex; flex-direction: column; }
+  .card-top { padding: 16px 22px; display: flex; align-items: center; gap: 12px; }
+  .card.before .card-top { background: #f4f5f7; border-bottom: 1px solid #e3e6ea; }
+  .card.after  .card-top { background: #f1f8f2; border-bottom: 1px solid #d6ead9; }
+  .tag { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+         padding: 5px 10px; border-radius: 5px; color: #fff; white-space: nowrap; }
+  .card.before .tag { background: #80868b; }
+  .card.after  .tag { background: #188038; }
+  .state-label { font-size: 14.5px; font-weight: 600; color: #3c4043; }
+  .score { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+  .score .num { font-size: 22px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .card.before .score .num { color: #b3261e; }
+  .card.after  .score .num { color: #188038; }
+  .score .of { font-size: 12px; color: #80868b; font-weight: 600; }
+  .bar { width: 92px; height: 7px; border-radius: 99px; background: #e3e6ea; overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; }
+  .card.before .bar > i { width: 34%; background: #d93025; }
+  .card.after  .bar > i { width: 96%; background: #1e8e3e; }
+  .panel { padding: 20px 24px 22px; flex: 1 1 auto; }
+
+  /* ---------- panneau type fiche Google ---------- */
+  .sim-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px;
+                border: 1px solid #dfe1e5; border-radius: 99px; background: #fff;
+                box-shadow: 0 1px 3px rgba(32,33,36,.10); margin-bottom: 10px; }
+  .sim-search .glogo { flex: 0 0 auto; font-size: 16px; font-weight: 700; color: #4285f4; line-height: 1; }
+  .sim-search .q { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: #202124;
+                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sim-search .sim-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .sim-h { font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: #5f6368;
+           font-weight: 700; margin: 0 0 8px 2px; }
+
+  .res { display: flex; gap: 11px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f1f2f4; }
+  .res-thumb { width: 52px; height: 52px; border-radius: 8px; flex: 0 0 52px; }
+  .res-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .res-nm { font-size: 14.5px; font-weight: 600; color: #1a0dab; }
+  .res-rt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #70757a; }
+  .res-rt .v { color: #3c4043; font-weight: 700; }
+  .res-ct { font-size: 12px; color: #5f6368; }
+  .res-badge { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #f1f3f4;
+               color: #5f6368; font-size: 11px; font-weight: 700; display: flex;
+               align-items: center; justify-content: center; margin-top: 2px; }
+
+  .g-title { font-size: 27px; font-weight: 400; color: #202124; margin: 0 0 7px; letter-spacing: -.01em; }
+  .g-title .sub { color: #70757a; font-size: 15px; font-weight: 400; }
+  .g-title.stuffed { color: #5f6368; font-size: 23px; }
+  .rating-line { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #70757a;
+                 margin-bottom: 5px; flex-wrap: wrap; }
+  .rating-line .val { color: #3c4043; font-weight: 600; }
+  .cat { color: #70757a; font-size: 14px; margin-bottom: 10px; }
+  .cat b { color: #3c4043; font-weight: 600; }
+  .open { color: #188038; font-weight: 600; }
+  .open.closed { color: #d93025; }
+  .open .hours { color: #70757a; font-weight: 400; }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 16px; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px;
+         border: 1px solid #dadce0; border-radius: 99px; background: #fff;
+         font-size: 13.5px; font-weight: 600; color: #1a73e8; white-space: nowrap; }
+  .btn.primary { background: #1a73e8; border-color: #1a73e8; color: #fff;
+                 box-shadow: 0 1px 2px rgba(26,115,232,.32); }
+  .btn.dim { color: #b0b5ba; border-color: #e6e8eb; border-style: dashed; }
+
+  .photos { position: relative; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .photo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; height: 132px; }
+  .ph { position: relative; display: flex; align-items: flex-end; padding: 7px 8px;
+        font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: #fff; }
+  .ph::after { content: ""; position: absolute; inset: 0;
+               background: linear-gradient(180deg, rgba(0,0,0,.02) 38%, rgba(0,0,0,.48) 100%); }
+  .ph span { position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  .ph1 { background: linear-gradient(140deg, #8d5a3b, #b9825a 45%, #6d4128); }
+  .ph2 { background: linear-gradient(140deg, #c9a227, #e3c65f 50%, #8f6d13); }
+  .ph3 { background: linear-gradient(140deg, #4f6f52, #7fa07f 55%, #2f4632); }
+  .ph4 { background: linear-gradient(140deg, #7b4b52, #a86b73 55%, #4d2b31); }
+  .ph5 { background: linear-gradient(140deg, #3e5064, #6c819a 55%, #26313d); }
+  .ph6 { background: linear-gradient(140deg, #b0713a, #d9a06a 55%, #7a4720); }
+  .ph7 { background: linear-gradient(140deg, #5c4a6e, #8974a0 55%, #372c44); }
+  .ph8 { background: linear-gradient(140deg, #2f6360, #5b9c98 55%, #1c3d3b); }
+  .photos .count { position: absolute; right: 9px; bottom: 9px; z-index: 2;
+                   background: rgba(32,33,36,.84); color: #fff; font-size: 11.5px; font-weight: 600;
+                   padding: 5px 10px; border-radius: 99px; }
+  .photos-empty { height: 118px; border-radius: 10px; border: 1.5px dashed #c8ccd1; background: #fafbfc;
+                  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+                  margin-bottom: 16px; text-align: center; padding: 0 16px; }
+  .photos-empty .t { font-size: 13.5px; font-weight: 600; color: #5f6368; }
+  .photos-empty .s { font-size: 12px; color: #5f6368; }
+
+  .rows { border-top: 1px solid #ecedef; }
+  .row { display: flex; gap: 13px; align-items: flex-start; padding: 10px 0;
+         border-bottom: 1px solid #f1f2f4; font-size: 13.5px; line-height: 1.45; }
+  .row .ico { flex: 0 0 17px; color: #5f6368; padding-top: 2px; }
+  .row .txt { color: #3c4043; }
+  .row .txt .muted { color: #70757a; }
+  .row .txt .miss { color: #c5221f; font-weight: 600; }
+  .row .txt .ok { color: #1a73e8; }
+
+  .alert { display: flex; gap: 11px; align-items: flex-start; margin: 14px 0 2px;
+           background: #fef7e0; border: 1px solid #f2e0a8; border-radius: 8px; padding: 11px 13px;
+           font-size: 12.8px; line-height: 1.45; color: #6b5312; }
+  .alert .ico { color: #b06f00; padding-top: 1px; }
+  .alert b { color: #4a3a08; }
+  .alert.grey { background: #f4f5f7; border-color: #e2e5e8; color: #5f6368; }
+  .alert.grey .ico { color: #80868b; }
+  .alert.grey b { color: #202124; }
+
+  .block { margin-top: 15px; border-top: 1px solid #ecedef; padding-top: 13px; }
+  .block-h { display: flex; align-items: baseline; gap: 9px; margin-bottom: 8px; }
+  .block-h .h { font-size: 14.5px; font-weight: 700; color: #202124; }
+  .block-h .meta { font-size: 12px; color: #5f6368; }
+  .empty-line { font-size: 13px; color: #70757a; font-style: italic; line-height: 1.5; }
+
+  .review { display: flex; gap: 10px; margin-bottom: 9px; }
+  .review:last-child { margin-bottom: 0; }
+  .ava { width: 30px; height: 30px; border-radius: 50%; flex: 0 0 30px; display: flex;
+         align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700;
+         color: #fff; background: #80868b; }
+  .ava.blue { background: #4285f4; }
+  .ava.green { background: #188038; }
+  .ava.red { background: #d93025; }
+  .review .body { font-size: 13px; line-height: 1.5; color: #3c4043; min-width: 0; }
+  .review .who { font-weight: 600; color: #202124; }
+  .review .date { color: #70757a; font-size: 11.5px; margin-left: 6px; }
+  .review .stars { width: 65px; height: 12px; margin: 1px 0 3px; }
+  .review .stars svg { width: 12px; height: 12px; flex: 0 0 12px; }
+  .review .stars .bg, .review .stars .fg { gap: 1px; }
+  .owner-reply { margin-top: 2px; margin-left: 40px; padding: 9px 11px; background: #f6f8fa;
+                 border-left: 3px solid #1a73e8; border-radius: 0 6px 6px 0;
+                 font-size: 12.5px; line-height: 1.5; color: #3c4043; }
+  .owner-reply b { color: #1a73e8; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+                   display: block; margin-bottom: 3px; }
+  .no-reply { margin-top: 3px; margin-left: 40px; font-size: 11.5px; font-weight: 700; color: #c5221f;
+              display: flex; align-items: center; gap: 5px; }
+
+  .post-card { border: 1px solid #e3e6ea; border-radius: 9px; padding: 11px 13px; background: #fff; }
+  .post-line { display: flex; gap: 11px; align-items: center; }
+  .post-thumb { width: 46px; height: 46px; border-radius: 7px; flex: 0 0 46px;
+                background: linear-gradient(140deg, #c9a227, #8f6d13); }
+  .post-card .title { font-size: 13.5px; font-weight: 600; color: #202124; }
+  .post-card .meta { font-size: 11.5px; color: #70757a; margin-top: 3px; }
+  .post-card .cta { margin-top: 9px; font-size: 12.5px; font-weight: 600; color: #1a73e8;
+                    display: flex; align-items: center; gap: 5px; }
+  .post-stale { border: 1px dashed #dcdfe3; border-radius: 9px; padding: 11px 13px;
+                font-size: 12.8px; color: #5f6368; background: #fafbfc; line-height: 1.5; }
+
+  .qa { font-size: 13px; line-height: 1.5; color: #3c4043; }
+  .qa .q { font-weight: 600; color: #202124; }
+  .qa .a { margin-top: 4px; color: #5f6368; }
+
+  .desc { font-size: 12.8px; line-height: 1.55; color: #3c4043; background: #fafbfc;
+          border: 1px solid #eceef1; border-radius: 9px; padding: 11px 13px; }
+  .desc .kw { color: #1967d2; font-weight: 600; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0 0; }
+  .chip { font-size: 12px; font-weight: 600; color: #3c4043; background: #f1f3f4;
+          border-radius: 99px; padding: 5px 11px; }
+  .chip.off { color: #80868b; background: #fafbfc; border: 1px dashed #dcdfe3;
+              text-decoration: line-through; }
+
+  .perf { margin-top: 18px; background: #f8f9fa; border: 1px solid #e8eaed; border-radius: 10px; padding: 13px 15px; }
+  .perf-h { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+            color: #5f6b7a; margin-bottom: 9px; }
+  .perf table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  .perf td { padding: 5px 0; border-bottom: 1px solid #ebeef1; color: #5f6368; }
+  .perf tr:last-child td { border-bottom: 0; }
+  .perf td.v { text-align: right; font-weight: 700; color: #202124; font-variant-numeric: tabular-nums; }
+  .perf td.v span { font-size: 11.5px; margin-left: 5px; font-weight: 700; }
+  .card.before .perf td.v { color: #b3261e; }
+  .card.after  .perf td.v { color: #137333; }
+  .perf .note { font-size: 11px; color: #5f6368; margin-top: 8px; line-height: 1.4; }
+
+  /* ---------- bandeau preuve ---------- */
+  .proof { margin-top: 26px; display: flex; gap: 22px; align-items: stretch; }
+  .proof-main { flex: 1 1 auto; background: #10161d; color: #e8edf2; border-radius: 14px; padding: 22px 26px 20px; }
+  .proof-main h2 { margin: 0 0 6px; font-size: 19px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+  .proof-main .sub { margin: 0 0 16px; font-size: 12.5px; color: #93a6b6; line-height: 1.5; max-width: 760px; }
+  .proof-main .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .proof-main .cell .n { font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -.02em;
+                         font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .proof-main .cell .n em { font-style: normal; font-size: 17px; color: #8fd0a4; }
+  .proof-main .cell .l { font-size: 11.6px; line-height: 1.45; color: #a9b8c6; margin-top: 6px; }
+  .legal { flex: 0 0 420px; font-size: 11.6px; line-height: 1.55; color: #5a6673;
+           background: #fff; border-radius: 14px; padding: 18px 20px;
+           box-shadow: 0 1px 2px rgba(16,20,24,.05); }
+  .legal b { color: #202124; }
+  .legal .rule { height: 1px; background: #e6e9ec; margin: 9px 0; }
+
+  @media (max-width: 1240px) {
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    .cols, .proof { flex-direction: column; }
+    .proof-main .grid { grid-template-columns: repeat(2, 1fr); }
+    .legal { flex: 1 1 auto; }
+    h1 { font-size: 27px; }
+  }
+  @media (max-width: 760px) {
+    body { padding: 18px 14px 20px; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .panel { padding: 16px 16px 18px; }
+  }
+
+  @page { size: A4 landscape; margin: 9mm; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { max-width: none; }
+    .kpis { grid-template-columns: repeat(5, 1fr); }
+    .cols { flex-direction: column; gap: 0; }
+    /* overflow:hidden clippe le contenu qui traverse un saut de page en impression */
+    .card { overflow: visible; border-radius: 0; border: 1px solid #e3e6ea;
+            box-shadow: none; break-inside: auto; }
+    .card.after { break-before: page; }
+    .kpi, .proof-main, .legal { box-shadow: none; }
+    /* seuls les petits éléments restent insécables : un bloc plus haut qu'une page
+       provoquerait un débordement au lieu d'un simple saut */
+    .row, .review, .owner-reply, .post-card, .perf tr, .kpi, .chip { break-inside: avoid; }
+    .block-h { break-after: avoid; }
+    .proof { break-before: page; break-inside: avoid; flex-direction: column; gap: 10px; }
+    .proof-main .grid { grid-template-columns: repeat(4, 1fr); }
+    .legal { flex: 1 1 auto; }
+    .proof-main { padding: 16px 20px 15px; }
+    .proof-main .cell .n { font-size: 26px; }
+    /* densification : sans cela, une phrase isolée déborde seule sur une page */
+    h1 { font-size: 27px; }
+    .lede { font-size: 13px; margin-bottom: 14px; }
+    .kpi { padding: 10px 12px 9px; }
+    .panel { padding: 12px 16px 14px; }
+    .g-title { font-size: 23px; margin-bottom: 5px; }
+    .actions { margin: 10px 0 12px; }
+    .photos { margin-bottom: 12px; }
+    .photos .photo-grid { height: 108px; }
+    .photos-empty { height: 96px; }
+    .block { margin-top: 10px; padding-top: 9px; }
+    .row { padding: 6px 0; }
+    .review { margin-bottom: 6px; }
+    .perf { break-inside: avoid; }
+    .perf td { padding: 3px 0; }
+  }
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27l5.18 3.13-1.35-5.9 4.6-4-6.06-.52L12 4.2l-2.37 5.68-6.06.52 4.6 4-1.35 5.9z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 11h-4v-2h2V7h2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 3a17 17 0 0117-17 1 1 0 011 1v3.5a1 1 0 01-1 1 11.4 11.4 0 00-3.6.57 1 1 0 01-1-.25z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 6h-2.95a15.7 15.7 0 00-1.38-3.56A8 8 0 0118.9 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82A13.6 13.6 0 0112 4.04zM4.26 14a8 8 0 010-4h3.38a17 17 0 000 4zm.84 2h2.95a15.7 15.7 0 001.38 3.56A8 8 0 015.1 16zm2.95-8H5.1a8 8 0 013.33-3.56A15.7 15.7 0 007.05 8zm1.52 6a13.6 13.6 0 01-.04-4h4.62a13.6 13.6 0 01-.04 4zm.34 2h3.82a13.6 13.6 0 01-1.91 3.96A13.6 13.6 0 018.86 16zm6.09 3.56A15.7 15.7 0 0016.33 16h2.95a8 8 0 01-3.33 3.56zM16.9 14a17 17 0 000-4h3.38a8 8 0 010 4z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zm9 1.5V9h4.5zM7 12h10v1.6H7zm0 3.4h10V17H7z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 00-2 2v13a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2zm0 15H5V9h14z"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><path d="M21 3L3 10.5l6 2.5 2.5 6z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 2L1 21h22zm0 5l7 12h-14zm-1 4h2v4h-2zm0 5h2v2h-2z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7z"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 2a8 8 0 016.3 12.9L5.1 5.7A8 8 0 0112 4zm0 16a8 8 0 01-6.3-12.9L18.9 18.3A8 8 0 0112 20z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.9V21h2v-3.1A7 7 0 0019 11z"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 24 24"><path d="M9 3a6 6 0 106 6 6 6 0 00-6-6zm0 10a4 4 0 110-8 4 4 0 010 8z"/><path d="M20 21l-5-5 1.4-1.4 5 5z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16v2H4zM6 10h2v8H6zm5-6h2v14h-2zm5 3h2v11h-2z"/></symbol>
+</svg>
+
+<div class="page">
+
+  <div class="eyebrow">Seinely · Démonstration — La Belle Époque · Rouen · dossier fiche Google</div>
+  <h1>Votre fiche existe déjà. Elle est simplement presque vide — voilà ce qu'elle devient quand on la tient.</h1>
+  <p class="lede">
+    Une fiche Google, ce n'est pas une page qu'on fabrique une fois : c'est un <b>espace d'affichage</b> avec
+    neuf leviers qui bougent chaque semaine. À gauche, l'état d'une fiche existante non revendiquée ou
+    abandonnée : <b>34 points sur 100</b>, aucun post depuis quatorze mois, deux avis négatifs sans réponse.
+    À droite, la même fiche après six mois de pilotage : <b>96 sur 100</b>, 42 photos, réservation branchée.
+    Les écarts de performance sont des objectifs simulés ; les statistiques du bas de page sont, elles,
+    relevées sur <b>388 restaurants réels</b> autour de Rouen.
+  </p>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="k">Position dans le bloc de 3</div>
+      <div class="vals"><span class="a">11ᵉ</span><span class="arrow">→</span><span class="b">2ᵉ</span></div>
+      <div class="u">Sur « restaurant rouen centre ville »</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Vues de la fiche</div>
+      <div class="vals"><span class="a">148</span><span class="arrow">→</span><span class="b">1 940</span></div>
+      <div class="u">Par mois, à 30 jours</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Appels depuis la fiche</div>
+      <div class="vals"><span class="a">9</span><span class="arrow">→</span><span class="b">61</span></div>
+      <div class="u">Par mois</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Demandes d'itinéraire</div>
+      <div class="vals"><span class="a">21</span><span class="arrow">→</span><span class="b">288</span></div>
+      <div class="u">Par mois</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Réservations en ligne</div>
+      <div class="vals"><span class="a">0</span><span class="arrow">→</span><span class="b">34</span></div>
+      <div class="u">Par mois, sans passer par le téléphone</div>
+    </div>
+  </div>
+
+  <div class="cols">
+
+    <!-- ================== AVANT ================== -->
+    <section class="card before">
+      <div class="card-top">
+        <span class="tag">Aujourd'hui</span>
+        <span class="state-label">Fiche existante, jamais tenue</span>
+        <div class="score"><div class="bar"><i></i></div><span class="num">34</span><span class="of">/100</span></div>
+      </div>
+
+      <div class="panel">
+
+        <div class="sim-search">
+          <span class="glogo">G</span>
+          <span class="q">restaurant rouen centre ville</span>
+          <span class="sim-tools">
+            <svg class="i" style="color:#4285f4"><use href="#i-mic"/></svg>
+            <svg class="i" style="color:#ea4335"><use href="#i-lens"/></svg>
+          </span>
+        </div>
+        <div class="sim-h">Bloc local — mardi, 18 h 40, depuis le centre-ville</div>
+
+        <div class="res">
+          <span class="res-thumb ph3"></span>
+          <span class="res-txt">
+            <span class="res-nm">Le Bistrot du Vieux-Marché</span>
+            <span class="res-rt"><span class="v">4,3</span><span class="stars" data-fill="86"></span><span>· 318 avis</span></span>
+            <span class="res-ct">Bistrot · €€ · Ouvert · réservation en ligne</span>
+          </span>
+          <span class="res-badge">1</span>
+        </div>
+        <div class="res">
+          <span class="res-thumb ph4"></span>
+          <span class="res-txt">
+            <span class="res-nm">Café des Antiquaires</span>
+            <span class="res-rt"><span class="v">4,1</span><span class="stars" data-fill="82"></span><span>· 154 avis</span></span>
+            <span class="res-ct">Café-brasserie · € · Ouvert</span>
+          </span>
+          <span class="res-badge">2</span>
+        </div>
+        <div class="res">
+          <span class="res-thumb ph5"></span>
+          <span class="res-txt">
+            <span class="res-nm">La Table du Robec</span>
+            <span class="res-rt"><span class="v">4,0</span><span class="stars" data-fill="80"></span><span>· 97 avis</span></span>
+            <span class="res-ct">Français · €€ · Fermé</span>
+          </span>
+          <span class="res-badge">3</span>
+        </div>
+
+        <div class="alert">
+          <span class="ico"><svg class="i lg"><use href="#i-warn"/></svg></span>
+          <span><b>La Belle Époque n'est pas dans les trois.</b> Elle existe pourtant sur Google —
+          position 11 sur les vingt fiches de la zone. Personne ne descend jusque-là&nbsp;: 100 % des clics
+          du bloc de 3 vont aux trois concurrents cités.</span>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">La fiche, telle qu'un client la trouve aujourd'hui</span><span class="meta">9ᵉ résultat sur la page</span></div>
+
+          <h2 class="g-title stuffed">La Belle Epoque Rouen - Bistrot - Cuisine maison - Terrasse
+            <span class="sub">· Restaurant</span></h2>
+          <div class="rating-line">
+            <span class="val">4,1</span>
+            <span class="stars" data-fill="82"></span>
+            <span>(34 avis)</span><span>·</span><span>€€</span>
+          </div>
+          <div class="cat">Restaurant · Rouen centre-ville</div>
+          <div class="cat"><span class="open closed">Horaires non confirmés</span>
+            <span class="hours">· le client suppose « fermé »</span></div>
+
+          <div class="actions">
+            <span class="btn"><svg class="i"><use href="#i-route"/></svg>Itinéraire</span>
+            <span class="btn"><svg class="i"><use href="#i-phone"/></svg>Appeler</span>
+            <span class="btn dim"><svg class="i"><use href="#i-menu"/></svg>Menu</span>
+            <span class="btn dim"><svg class="i"><use href="#i-cal"/></svg>Réserver</span>
+          </div>
+
+          <div class="photos-empty">
+            <div class="t">3 photos, aucune fournie par l'établissement</div>
+            <div class="s">Deux clichés clients flous et une façade prise de nuit</div>
+          </div>
+
+          <div class="rows">
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-pin"/></svg></span><span class="txt">24 rue du Gros-Horloge, 76000 Rouen</span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-clock"/></svg></span><span class="txt"><span class="miss">Horaires jamais renseignés</span> <span class="muted">— aucune mise à jour depuis la création de la fiche</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-phone"/></svg></span><span class="txt">02 35 71 42 18</span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-globe"/></svg></span><span class="txt"><span class="miss">Aucun site web</span> <span class="muted">— pas de carte consultable en ligne</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-menu"/></svg></span><span class="txt"><span class="miss">Description vide</span> <span class="muted">— 0 caractère sur les 750 disponibles</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-chart"/></svg></span><span class="txt"><span class="miss">Aucun attribut</span> <span class="muted">— terrasse, végétarien, groupes&nbsp;: rien n'est coché</span></span></div>
+          </div>
+
+          <div class="chips">
+            <span class="chip off">Terrasse</span>
+            <span class="chip off">Fait maison</span>
+            <span class="chip off">Végétarien</span>
+            <span class="chip off">Groupes</span>
+            <span class="chip off">Accessible PMR</span>
+          </div>
+
+          <div class="alert">
+            <span class="ico"><svg class="i lg"><use href="#i-warn"/></svg></span>
+            <span><b>Le nom est gonflé aux mots-clés</b> — «&nbsp;Bistrot&nbsp;», «&nbsp;Cuisine maison&nbsp;»,
+            «&nbsp;Terrasse&nbsp;» accolés à l'enseigne. C'est interdit par les règles Google et c'est le premier
+            motif de suspension d'une fiche&nbsp;: en croyant gagner en visibilité, l'établissement risque de
+            tout perdre, avis compris.</span>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Publications</span><span class="meta">dernière : 14 mois</span></div>
+          <div class="post-stale">« Fermeture exceptionnelle le 25 décembre » — publiée il y a 14 mois,
+          avec un bandeau encore visible aujourd'hui. Une fiche sans publication perd sa surface
+          d'affichage dans Maps.</div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Avis</span><span class="meta">34 avis · 0 réponse</span></div>
+          <div class="review">
+            <div class="ava red">JD</div>
+            <div class="body">
+              <span class="who">Julien D.</span><span class="date">il y a 3 mois</span>
+              <div class="stars"><span data-fill="20"></span></div>
+              « Addition salée pour ce qu'on a dans l'assiette. Et personne n'a répondu. »
+            </div>
+          </div>
+          <div class="no-reply"><svg class="i"><use href="#i-no"/></svg>Aucune réponse du propriétaire</div>
+          <div class="review">
+            <div class="ava">SN</div>
+            <div class="body">
+              <span class="who">Sophie N.</span><span class="date">il y a 5 mois</span>
+              <div class="stars"><span data-fill="40"></span></div>
+              « Fermé un mardi alors que Google disait ouvert. On a mangé ailleurs. »
+            </div>
+          </div>
+          <div class="no-reply"><svg class="i"><use href="#i-no"/></svg>Aucune réponse du propriétaire</div>
+          <div class="note" style="font-size:11.5px;color:#5f6368;margin-top:8px;line-height:1.45;">
+            Deux avis à 1 étoile visibles en tête de liste, et c'est la première chose que lit un client
+            qui hésite entre deux adresses.
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Questions &amp; réponses</span><span class="meta">0 question</span></div>
+          <div class="empty-line">Personne ne répond, donc personne ne demande. Les questions des clients
+          arrivent par téléphone, pendant le service.</div>
+        </div>
+
+        <div class="perf">
+          <div class="perf-h">Performance Google — 30 derniers jours</div>
+          <table>
+            <tr><td>Vues de la fiche</td><td class="v">148</td></tr>
+            <tr><td>Appels depuis la fiche</td><td class="v">9</td></tr>
+            <tr><td>Demandes d'itinéraire</td><td class="v">21</td></tr>
+            <tr><td>Clics vers le site</td><td class="v">0</td></tr>
+            <tr><td>Réservations en ligne</td><td class="v">0</td></tr>
+            <tr><td>Photos publiées ce mois</td><td class="v">0</td></tr>
+          </table>
+          <div class="note">Ordres de grandeur d'une fiche non tenue&nbsp;: le volume suit la notoriété déjà
+          acquise (34 avis), pas le travail fourni.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================== APRÈS ================== -->
+    <section class="card after">
+      <div class="card-top">
+        <span class="tag">Après 6 mois</span>
+        <span class="state-label">Fiche revendiquée, complétée, pilotée</span>
+        <div class="score"><div class="bar"><i></i></div><span class="num">96</span><span class="of">/100</span></div>
+      </div>
+
+      <div class="panel">
+
+        <div class="sim-search">
+          <span class="glogo">G</span>
+          <span class="q">restaurant rouen centre ville</span>
+          <span class="sim-tools">
+            <svg class="i" style="color:#4285f4"><use href="#i-mic"/></svg>
+            <svg class="i" style="color:#ea4335"><use href="#i-lens"/></svg>
+          </span>
+        </div>
+        <div class="sim-h">Bloc local — même recherche, même heure</div>
+
+        <div class="res">
+          <span class="res-thumb ph3"></span>
+          <span class="res-txt">
+            <span class="res-nm">Le Bistrot du Vieux-Marché</span>
+            <span class="res-rt"><span class="v">4,3</span><span class="stars" data-fill="86"></span><span>· 322 avis</span></span>
+            <span class="res-ct">Bistrot · €€ · Ouvert · réservation en ligne</span>
+          </span>
+          <span class="res-badge">1</span>
+        </div>
+        <div class="res" style="background:#f6fbf7;border-radius:8px;padding:10px 8px;margin:0 -8px;border-bottom:0;">
+          <span class="res-thumb ph1"></span>
+          <span class="res-txt">
+            <span class="res-nm">La Belle Époque</span>
+            <span class="res-rt"><span class="v">4,6</span><span class="stars" data-fill="92"></span><span>· 118 avis</span></span>
+            <span class="res-ct">Restaurant français · €€ · Ouvert · <span style="color:#188038;font-weight:600;">Réserver</span></span>
+          </span>
+          <span class="res-badge" style="background:#e6f4ea;color:#137333;">2</span>
+        </div>
+        <div class="res">
+          <span class="res-thumb ph4"></span>
+          <span class="res-txt">
+            <span class="res-nm">Café des Antiquaires</span>
+            <span class="res-rt"><span class="v">4,1</span><span class="stars" data-fill="82"></span><span>· 156 avis</span></span>
+            <span class="res-ct">Café-brasserie · € · Ouvert</span>
+          </span>
+          <span class="res-badge">3</span>
+        </div>
+        <div class="alert grey">
+          <span class="ico"><svg class="i lg"><use href="#i-chart"/></svg></span>
+          <span><b>Deuxième derrière une fiche à 322 avis et 4,3&nbsp;: c'est la place normale.</b>
+          La première place sur une requête disputée ne s'achète pas — elle se construit sur les avis,
+          les photos et les clics. Objectif tenable à 6 mois&nbsp;: le bloc de 3, tenu.</span>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">La fiche, tenue</span><span class="meta">nom exact, catégories exactes</span></div>
+
+          <h2 class="g-title">La Belle Époque <span class="sub">· Restaurant français</span></h2>
+          <div class="rating-line">
+            <span class="val">4,6</span>
+            <span class="stars" data-fill="92"></span>
+            <span>(118 avis)</span><span>·</span><span>€€</span>
+            <span>·</span><span style="color:#188038;font-weight:600;">Bistrot</span>
+          </div>
+          <div class="cat">Restaurant français · <b>Bistrot</b> · <b>Bar à vin</b></div>
+          <div class="cat"><span class="open">Ouvert</span>
+            <span class="hours">· ferme à 22 h 30 · services 12 h–14 h 30 et 19 h–22 h 30</span></div>
+
+          <div class="actions">
+            <span class="btn primary"><svg class="i"><use href="#i-cal"/></svg>Réserver une table</span>
+            <span class="btn"><svg class="i"><use href="#i-menu"/></svg>Menu</span>
+            <span class="btn"><svg class="i"><use href="#i-globe"/></svg>Site web</span>
+            <span class="btn"><svg class="i"><use href="#i-route"/></svg>Itinéraire</span>
+            <span class="btn"><svg class="i"><use href="#i-phone"/></svg>Appeler</span>
+          </div>
+
+          <div class="photos">
+            <div class="photo-grid">
+              <div class="ph ph1"><span>Salle Art déco</span></div>
+              <div class="ph ph2"><span>Plat du jour</span></div>
+              <div class="ph ph3"><span>Terrasse</span></div>
+              <div class="ph ph4"><span>Desserts</span></div>
+              <div class="ph ph5"><span>Le bar</span></div>
+              <div class="ph ph6"><span>Brunch</span></div>
+              <div class="ph ph7"><span>Privatisation</span></div>
+              <div class="ph ph8"><span>L'équipe</span></div>
+            </div>
+            <span class="count">42 photos · +8 ce mois</span>
+          </div>
+
+          <div class="rows">
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-pin"/></svg></span><span class="txt">24 rue du Gros-Horloge, 76000 Rouen <span class="muted">· face au Gros-Horloge</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-clock"/></svg></span><span class="txt">Lun–Sam 12 h–14 h 30 · 19 h–22 h 30 <span class="muted">(fermé dimanche) — mis à jour il y a 12 jours</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-phone"/></svg></span><span class="txt">02 35 71 42 18</span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-globe"/></svg></span><span class="txt"><span class="ok">belle-epoque-rouen.fr</span> <span class="muted">· clics suivis</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-menu"/></svg></span><span class="txt"><span class="ok">Carte &amp; menus de saison</span> <span class="muted">(PDF, 1,2 Mo)</span></span></div>
+            <div class="row"><span class="ico"><svg class="i lg"><use href="#i-cal"/></svg></span><span class="txt"><span class="ok">Réservation en ligne</span> <span class="muted">· disponibilités en temps réel (Tablée)</span></span></div>
+          </div>
+
+          <div class="chips">
+            <span class="chip">Terrasse</span>
+            <span class="chip">Wi-Fi gratuit</span>
+            <span class="chip">Accessible PMR</span>
+            <span class="chip">Options végétariennes</span>
+            <span class="chip">Groupes &amp; privatisation</span>
+            <span class="chip">Réservation conseillée</span>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Description « À propos »</span><span class="meta">720 / 750 caractères</span></div>
+          <div class="desc">
+            <span class="kw">Bistrot de tradition</span> au cœur du <span class="kw">centre-ville de Rouen</span>,
+            à deux pas du Gros-Horloge. <span class="kw">Cuisine maison</span>, produits de saison,
+            carte renouvelée chaque semaine, <span class="kw">terrasse</span> côté rue.
+            Déjeuner en 45 minutes, dîner à la carte, <span class="kw">groupes et privatisation</span>
+            possibles. Réservation en ligne 24 h/24.
+          </div>
+          <div class="note" style="font-size:11px;color:#5f6368;margin-top:7px;line-height:1.45;">
+            Chaque expression en bleu correspond à une recherche réellement tapée sur la zone.
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Publication</span><span class="meta">il y a 3 jours · 1 par semaine</span></div>
+          <div class="post-card">
+            <div class="post-line">
+              <div class="post-thumb"></div>
+              <div>
+                <div class="title">Menu d'automne — entrée + plat + dessert à 28 €</div>
+                <div class="meta">Bouton « Réserver » · 1 840 impressions · 96 clics</div>
+              </div>
+            </div>
+            <div class="cta">Réserver <svg class="i"><use href="#i-arrow"/></svg></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Avis</span><span class="meta">118 avis · 100 % de réponses sous 48 h</span></div>
+          <div class="review">
+            <div class="ava green">CM</div>
+            <div class="body">
+              <span class="who">Camille M.</span><span class="date">il y a 5 jours</span>
+              <div class="stars"><span data-fill="100"></span></div>
+              « Salle magnifique, service impeccable, le ris de veau était parfait. On revient vendredi. »
+            </div>
+          </div>
+          <div class="owner-reply">
+            <b>Réponse du propriétaire</b>
+            Merci Camille&nbsp;! Nous transmettons à la cuisine. À vendredi — pensez à réserver, le service du
+            soir affiche complet trois semaines à l'avance.
+          </div>
+          <div class="review" style="margin-top:10px;">
+            <div class="ava red">JD</div>
+            <div class="body">
+              <span class="who">Julien D.</span><span class="date">il y a 3 mois</span>
+              <div class="stars"><span data-fill="20"></span></div>
+              « Addition salée pour ce qu'on a dans l'assiette. »
+            </div>
+          </div>
+          <div class="owner-reply">
+            <b>Réponse du propriétaire</b>
+            Vous avez raison sur le rapport qualité-prix, Julien&nbsp;: la carte a changé depuis, le menu
+            déjeuner est à 22 €. Nous vous invitons à revenir en parler avec nous.
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-h"><span class="h">Questions &amp; réponses</span><span class="meta">9 questions · 9 réponses</span></div>
+          <div class="qa">
+            <div class="q">« Faut-il réserver le samedi soir ? »</div>
+            <div class="a">Oui, le service du soir est complet trois semaines à l'avance environ. Les
+            disponibilités sont à jour en temps réel sur la page de réservation, 24 h/24.</div>
+          </div>
+        </div>
+
+        <div class="perf">
+          <div class="perf-h">Performance Google — 30 derniers jours</div>
+          <table>
+            <tr><td>Vues de la fiche</td><td class="v">1 940 <span>+1 211 %</span></td></tr>
+            <tr><td>Appels depuis la fiche</td><td class="v">61 <span>+578 %</span></td></tr>
+            <tr><td>Demandes d'itinéraire</td><td class="v">288 <span>+1 271 %</span></td></tr>
+            <tr><td>Clics vers le site</td><td class="v">412 <span>de 0</span></td></tr>
+            <tr><td>Réservations en ligne</td><td class="v">34 <span>de 0</span></td></tr>
+            <tr><td>Photos publiées ce mois</td><td class="v">8</td></tr>
+          </table>
+          <div class="note">Objectifs de démonstration, non mesurés&nbsp;: ordres de grandeur d'une fiche
+          complète pour un restaurant indépendant en centre-ville, à panier moyen de 31,50 €.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="proof">
+    <div class="proof-main">
+      <h2>Ce n'est pas un cas isolé&nbsp;: voilà l'état réel des fiches de Rouen</h2>
+      <p class="sub">Relevé Seinely du 9 décembre 2026, lecture directe des données publiées par Google Maps
+      sur 388 restaurants dans un rayon de 5 km autour du centre. Une ligne par établissement, sept critères
+      vérifiés séparément, tous modifiables par le propriétaire.</p>
+      <div class="grid">
+        <div class="cell">
+          <div class="n">96,6 <em>%</em></div>
+          <div class="l">375 établissements sur 388 ont déjà une fiche Google. Le problème n'est pas d'en créer
+          une&nbsp;: c'est de la tenir.</div>
+        </div>
+        <div class="cell">
+          <div class="n">4 <em>%</em></div>
+          <div class="l">15 fiches seulement sur 375 remplissent les sept critères. 118 sont incomplètes
+          ou très incomplètes.</div>
+        </div>
+        <div class="cell">
+          <div class="n">85 <em>%</em></div>
+          <div class="l">319 fiches n'ont aucune description « À propos ». Le champ existe, il est vide.</div>
+        </div>
+        <div class="cell">
+          <div class="n">83 <em>%</em></div>
+          <div class="l">312 fiches n'ont jamais publié de post. La surface d'affichage la plus rentable
+          de Google reste inutilisée.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legal">
+      <b>Ce que cette page est&nbsp;:</b> une maquette de démonstration. Les deux colonnes simulent l'interface
+      Google pour un même établissement fictif — La Belle Époque, construit sur les données déjà utilisées par
+      Tablée (adresse, téléphone, capacité, ticket moyen). Les concurrents cités dans le bloc local sont
+      fictifs.
+      <div class="rule"></div>
+      <b>Pourquoi pas une vraie fiche créée pour un restaurant inventé&nbsp;:</b> Google exige une vérification
+      vidéo en direct — enseigne avec le nom exact, rue, intérieur, preuve de gestion — puis désactive les
+      fiches dont l'établissement n'existe pas à l'adresse déclarée. Une restriction de compte suspend
+      <i>toutes</i> les fiches qui y sont rattachées, y compris celles de clients réels. On ne joue donc pas
+      avec, et on ne vend pas de faux avis&nbsp;: c'est le même mécanisme de suspension.
+      <div class="rule"></div>
+      <b>Chiffres&nbsp;:</b> le bandeau du bas et les 96,6 / 4 / 85 / 83 % sont un relevé réel du
+      9 décembre 2026 sur 388 restaurants. Les performances des deux colonnes et les notes affichées
+      (4,1 et 4,6) sont des objectifs simulés&nbsp;: aucun chiffre de performance de cette page n'a été mesuré
+      sur un compte Google.
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Rend les étoiles : un seul attribut data-fill (0-100) suffit, et le rendu survit à l'impression.
+(function () {
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.27l5.18 3.13-1.35-5.9 4.6-4-6.06-.52L12 4.2l-2.37 5.68-6.06.52 4.6 4-1.35 5.9z"/></svg>';
+  var five = STAR + STAR + STAR + STAR + STAR;
+  function build(el, fill, size) {
+    el.innerHTML = '';
+    el.style.width = (size ? 5 * (size + 1) - 1 : 79) + 'px';
+    el.style.height = (size || 15) + 'px';
+    var bg = document.createElement('div'); bg.className = 'bg'; bg.innerHTML = five;
+    var fg = document.createElement('div'); fg.className = 'fg'; fg.style.width = fill + '%';
+    var inner = document.createElement('div'); inner.innerHTML = five; fg.appendChild(inner);
+    el.appendChild(bg); el.appendChild(fg);
+    if (size) {
+      [].forEach.call(el.querySelectorAll('svg'), function (s) {
+        s.style.width = size + 'px'; s.style.height = size + 'px'; s.style.flex = '0 0 ' + size + 'px';
+      });
+      el.style.verticalAlign = '-1px';
+    }
+  }
+  [].forEach.call(document.querySelectorAll('.stars'), function (el) {
+    var holder = el.hasAttribute('data-fill') ? el : el.querySelector('[data-fill]');
+    if (!holder) { return; }
+    var small = el.parentNode && el.parentNode.classList.contains('review');
+    build(el, holder.getAttribute('data-fill'), small ? 12 : 0);
+  });
+})();
+</script>
+</body>
+</html>
