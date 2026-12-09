@@ -392,6 +392,13 @@ function showConfirmation(body) {
     ? 'Cette demande avait déjà été enregistrée : la référence ci-dessus est la bonne, elle n’a pas été dupliquée.'
     : 'Statut : en attente de confirmation par le restaurant. Conservez votre référence.';
 
+  // L'annulation se fait sans e-mail (pas de SMTP) : la référence est reprise
+  // dans le lien, le téléphone reste à saisir pour prouver l'identité.
+  const reference = body.reference || '';
+  $('#confirm-annul-ref').textContent = reference || '—';
+  const annulLink = $('#confirm-annul-link');
+  annulLink.href = reference ? `/annulation?ref=${encodeURIComponent(reference)}` : '/annulation';
+
   document.querySelectorAll('main > .step').forEach((section) => {
     if (section.id !== 'confirmation') section.hidden = true;
   });

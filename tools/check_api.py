@@ -2,13 +2,13 @@
 """Contrôles de l'API Tablée, exécutés contre le serveur réel sur 127.0.0.1:8800.
 
 Chaque contrôle affiche PASS/FAIL et un détail mesuré ; le résultat complet est
-écrit dans docs/verification-v2-raw.json. Le script nettoie derrière lui les
+écrit dans docs/verification-v3-raw.json. Le script nettoie derrière lui les
 réservations de test (note « TEST-AUTO ») : la base de démonstration revient à
 son état initial.
 
-Le rate limit public (10 créations/minute/IP) est une exigence : le scénario
+Le rate limit public (10 requêtes/minute/IP) est une exigence : le scénario
 marque donc deux pauses de 61 s pour repartir d'une fenêtre propre, au lieu de
-contourner la limite.
+contourner la limite. Le limiteur d'annulation a la sienne (troisième pause).
 
 Usage : python3 tools/check_api.py
 """
@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sqlite3
 import sys
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -29,7 +30,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = "http://127.0.0.1:8800"
 DB_PATH = ROOT / "var" / "tablee.sqlite3"
 ACCESS = ROOT / "var" / "demo-access.txt"
-RAW_OUT = ROOT / "docs" / "verification-v2-raw.json"
+RAW_OUT = ROOT / "docs" / "verification-v3-raw.json"
+
+REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 results: list[dict] = []
 
@@ -38,6 +41,57 @@ def check(name: str, ok: bool, detail) -> bool:
     results.append({"controle": name, "ok": bool(ok), "detail": detail})
     print(f"{'PASS' if ok else 'FAIL'}  {name} — {detail}")
     return bool(ok)
+
+
+def utc_stamp() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def fixture(note: str, statut: str, date_iso: str, heure: str, couverts: int, telephone: str) -> dict:
+    """Insère une réservation dans un état qu'aucune route publique ne produit.
+
+    Les contrôles « no-show », « créneau passé » et « terminée » ont besoin de
+    ces états ; les fabriquer en SQL les rend indépendants de l'heure à laquelle
+    la suite tourne. La note « TEST-AUTO » les fait supprimer au nettoyage.
+    """
+    stamp = utc_stamp()
+    suffix = secrets.token_hex(4)
+    client_id = f"cli-test-{suffix}"
+    resa_id = f"res-test-{suffix}"
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        for _ in range(20):
+            reference = "TB-" + "".join(secrets.choice(REF_ALPHABET) for _ in range(4))
+            if not conn.execute("SELECT 1 FROM reservations WHERE reference = ?", (reference,)).fetchone():
+                break
+        else:  # pragma: no cover - 20 tirages sur 32^4
+            raise RuntimeError("référence de test introuvable")
+        conn.execute(
+            "INSERT INTO clients (id, nom, prenom, telephone, email, preferences, allergies, cree_le)"
+            " VALUES (?, 'Test', 'Fixture', ?, '', '', '', ?)",
+            (client_id, telephone, stamp),
+        )
+        conn.execute(
+            """
+            INSERT INTO reservations
+                (id, reference, client_id, date, heure, couverts, table_id, statut,
+                 source, note, motif, consentement, cree_le, maj_le, arrive_le)
+            VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'telephone', ?, '', 1, ?, ?, NULL)
+            """,
+            (resa_id, reference, client_id, date_iso, heure, couverts, statut, note, stamp, stamp),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "id": resa_id,
+        "reference": reference,
+        "telephone": telephone,
+        "date": date_iso,
+        "heure": heure,
+        "couverts": couverts,
+        "statut": statut,
+    }
 
 
 def credentials() -> tuple[str, str]:
@@ -67,6 +121,7 @@ def main() -> int:
     far1 = (today + timedelta(days=45)).isoformat()
     far2 = (today + timedelta(days=46)).isoformat()
     far3 = (today + timedelta(days=47)).isoformat()
+    far4 = (today + timedelta(days=48)).isoformat()
 
     guarded = httpx.Client(base_url=BASE, timeout=20)
     staff = httpx.Client(base_url=BASE, timeout=20)
@@ -265,10 +320,230 @@ def main() -> int:
         f"séquence {codes}",
     )
 
+    # ── 8. Annulation en ligne par le client ──────────────────────────────
+    # Le limiteur d'annulation est le même que celui de la création
+    # (10 requêtes/minute/IP, scope distinct) : les contrôles ci-dessous
+    # consomment exactement 10 requêtes, la rafale qui doit renvoyer 429 est
+    # donc jouée plus bas, après une pause (section 11).
+    annul = httpx.Client(base_url=BASE, timeout=20)
+    hits = {"n": 0}
+
+    def annul_post(path: str, body: dict):
+        """Appelle l'API d'annulation.
+
+        Si une exécution précédente de la suite a laissé la fenêtre pleine (la
+        rafale finale consomme les 10 jetons), on attend qu'elle expire et on
+        rejoue une fois, au lieu de fausser tous les contrôles.
+        """
+        response = annul.post(path, json=body)
+        if response.status_code == 429:
+            print("… fenêtre d'annulation déjà pleine : pause de 61 s puis nouvel essai")
+            time.sleep(61)
+            response = annul.post(path, json=body)
+        hits["n"] += 1
+        return response
+
+    resa_annul = {
+        "date": far4,
+        "heure": "12:00",
+        "couverts": 2,
+        "prenom": "Annulation",
+        "nom": "Test",
+        "telephone": "06 99 55 00 01",
+        "email": "annulation@example.fr",
+        "note": "TEST-AUTO — annulation nominale",
+        "consentement": True,
+    }
+    r = guarded.post("/api/reservations", json=resa_annul)
+    created_annul = r.json() if r.status_code in (200, 201) else {}
+    ref_a = created_annul.get("reference", "")
+    check(
+        "réservation créée pour le parcours d'annulation → 201",
+        r.status_code == 201 and bool(re.fullmatch(r"TB-[A-Z0-9]{4}", ref_a)),
+        f"HTTP {r.status_code} réf {ref_a} {created_annul.get('date')} {created_annul.get('heure')}",
+    )
+
+    # 1) référence inconnue : 404 générique (sert aussi de sonde de fenêtre)
+    r = annul_post("/api/annulation", {"reference": "TB-ZZZZ", "telephone": "06 99 55 00 01"})
+    msg_ref = r.json().get("erreur", "") if r.status_code else ""
+    check(
+        "référence inconnue → 404 générique",
+        r.status_code == 404 and msg_ref == "Aucune réservation ne correspond à ces informations.",
+        f"HTTP {r.status_code} « {msg_ref} »",
+    )
+
+    # 2) récapitulatif : référence en minuscules, téléphone en +33
+    r = annul_post("/api/annulation/verification", {"reference": ref_a.lower(), "telephone": "+33 6 99 55 00 01"})
+    body = r.json() if r.status_code == 200 else {}
+    check(
+        "verification : référence en minuscules + téléphone +33 → 200, annulable",
+        r.status_code == 200
+        and body.get("reference") == ref_a
+        and body.get("annulable") is True
+        and body.get("nomComplet") == "Annulation Test"
+        and body.get("statut") == "attente",
+        f"HTTP {r.status_code} statut {body.get('statut')} annulable {body.get('annulable')} nom {body.get('nomComplet')}",
+    )
+    # aucune écriture tant que le client n'a pas confirmé
+    statut_apres_verif = query("SELECT statut FROM reservations WHERE reference = ?", (ref_a,))[0]["statut"]
+    check(
+        "verification n'écrit rien (statut inchangé)",
+        statut_apres_verif == "attente",
+        f"statut en base après vérification : {statut_apres_verif}",
+    )
+
+    # 3) annulation nominale, téléphone saisi avec des points
+    total_avant = query("SELECT COUNT(*) AS n FROM reservations")[0]["n"]
+    r = annul_post("/api/annulation", {"reference": ref_a, "telephone": "06.99.55.00.01"})
+    total_apres = query("SELECT COUNT(*) AS n FROM reservations")[0]["n"]
+    annule = r.json() if r.status_code == 200 else {}
+    check(
+        "POST /api/annulation (téléphone à points) → 200 statut annulee",
+        r.status_code == 200
+        and annule.get("statut") == "annulee"
+        and annule.get("reference") == ref_a
+        and annule.get("date") == far4
+        and annule.get("heure") == "12:00"
+        and annule.get("couverts") == 2
+        and bool(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", annule.get("annuleeLe", ""))),
+        f"HTTP {r.status_code} {json.dumps(annule, ensure_ascii=False)[:160]}",
+    )
+    ligne = query("SELECT * FROM reservations WHERE reference = ?", (ref_a,))[0]
+    evts = query("SELECT action, statut_avant, statut_apres, motif, par FROM resa_events WHERE resa_id = ? ORDER BY id", (ligne["id"],))
+    check(
+        "base : statut, motif par défaut et maj_le alignés sur la réponse",
+        ligne["statut"] == "annulee"
+        and ligne["motif"] == "Annulation en ligne"
+        and ligne["maj_le"] == annule.get("annuleeLe")
+        and ligne["maj_le"] >= ligne["cree_le"],
+        f"statut {ligne['statut']} · motif « {ligne['motif']} » · maj_le {ligne['maj_le']}",
+    )
+    check(
+        "audit : événement « annuler » avec par='site public'",
+        len(evts) >= 2
+        and evts[-1]["action"] == "annuler"
+        and evts[-1]["statut_apres"] == "annulee"
+        and evts[-1]["par"] == "site public"
+        and evts[-1]["motif"] == "Annulation en ligne",
+        f"{len(evts)} événements, dernier : {dict(evts[-1])}",
+    )
+
+    # 4) mauvais téléphone : même 404 générique que la référence inconnue
+    r = annul_post("/api/annulation", {"reference": ref_a, "telephone": "06 99 55 00 02"})
+    msg_tel = r.json().get("erreur", "") if r.status_code else ""
+    check(
+        "mauvais téléphone → 404 strictement identique à la référence inconnue",
+        r.status_code == 404
+        and msg_tel == msg_ref
+        and "Annulation Test" not in json.dumps(r.json(), ensure_ascii=False)
+        and far4 not in json.dumps(r.json(), ensure_ascii=False),
+        f"HTTP {r.status_code} « {msg_tel} »",
+    )
+
+    # 5) entrée invalide
+    r = annul_post("/api/annulation", {"reference": "1234", "telephone": "06 99 55 00 01"})
+    check(
+        "référence mal formée → 422 avec message français",
+        r.status_code == 422 and "TB-XXXX" in r.json().get("erreur", ""),
+        f"HTTP {r.status_code} {r.json()}",
+    )
+
+    # 6) double annulation
+    r = annul_post("/api/annulation", {"reference": ref_a, "telephone": "06 99 55 00 01"})
+    check(
+        "deuxième annulation → 409 « déjà annulée »",
+        r.status_code == 409 and "déjà annulée" in r.json().get("erreur", ""),
+        f"HTTP {r.status_code} {r.json()}",
+    )
+
+    # 7) no-show, 8) créneau passé, 9) terminée : états figés en SQL
+    f_no_show = fixture("TEST-AUTO — fixture no-show", "no_show", today.isoformat(), "20:00", 3, "06 99 41 00 01")
+    r = annul_post("/api/annulation", {"reference": f_no_show["reference"], "telephone": f_no_show["telephone"]})
+    check(
+        "annulation d'un no-show → 409 avec le numéro du restaurant",
+        r.status_code == 409 and "no-show" in r.json().get("erreur", "") and "02 35 71 42 18" in r.json().get("erreur", ""),
+        f"HTTP {r.status_code} {r.json().get('erreur', '')[:96]}",
+    )
+    f_passe = fixture(
+        "TEST-AUTO — fixture créneau passé",
+        "confirmee",
+        (today - timedelta(days=1)).isoformat(),
+        "19:30",
+        2,
+        "06 99 42 00 01",
+    )
+    r = annul_post("/api/annulation", {"reference": f_passe["reference"], "telephone": f_passe["telephone"]})
+    check(
+        "annulation d'un créneau passé → 409 (fermeture explicite)",
+        r.status_code == 409 and "fermée" in r.json().get("erreur", ""),
+        f"HTTP {r.status_code} {r.json().get('erreur', '')[:96]}",
+    )
+    f_terminee = fixture(
+        "TEST-AUTO — fixture terminée",
+        "terminee",
+        (today - timedelta(days=2)).isoformat(),
+        "13:00",
+        4,
+        "06 99 43 00 01",
+    )
+    r = annul_post("/api/annulation", {"reference": f_terminee["reference"], "telephone": f_terminee["telephone"]})
+    check(
+        "annulation d'une réservation terminée → 409",
+        r.status_code == 409 and "terminée" in r.json().get("erreur", ""),
+        f"HTTP {r.status_code} {r.json().get('erreur', '')[:96]}",
+    )
+
+    # 10) une réservation confirmée sort des couverts comptés (Aperçu)
+    f_confirmee = fixture("TEST-AUTO — fixture confirmée", "confirmee", far4, "20:00", 4, "06 99 44 00 01")
+    etat_avant = staff.get("/api/admin/etat").json()["reservations"]
+    comptes_avant = sum(
+        item["couverts"] for item in etat_avant
+        if item["date"] == far4 and item["statut"] in ("confirmee", "terminee")
+    )
+    r = annul_post("/api/annulation", {"reference": f_confirmee["reference"], "telephone": f_confirmee["telephone"]})
+    etat_apres = staff.get("/api/admin/etat").json()["reservations"]
+    comptes_apres = sum(
+        item["couverts"] for item in etat_apres
+        if item["date"] == far4 and item["statut"] in ("confirmee", "terminee")
+    )
+    ligne_apres = next((item for item in etat_apres if item["id"] == f_confirmee["id"]), {})
+    check(
+        "annuler une confirmée la retire des couverts comptés (/api/admin/etat)",
+        r.status_code == 200
+        and comptes_apres == comptes_avant - 4
+        and ligne_apres.get("statut") == "annulee"
+        and ligne_apres.get("motif") == "Annulation en ligne",
+        f"{comptes_avant} → {comptes_apres} couverts confirmés le {far4}, statut {ligne_apres.get('statut')}",
+    )
+
+    # aucune ligne supprimée par une annulation (compteurs pris autour de l'appel)
+    check(
+        "aucune suppression : le nombre de lignes ne bouge pas",
+        total_apres == total_avant,
+        f"{total_avant} avant → {total_apres} après l'annulation",
+    )
+
+    # la page publique répond et reste hors index
+    page = httpx.get(f"{BASE}/annulation", timeout=20)
+    externes = [u for u in re.findall(r"https?://[^\"'<> ]+", page.text) if "www.w3.org" not in u]
+    check(
+        "GET /annulation → 200, noindex, un seul h1, aucun CDN",
+        page.status_code == 200
+        and "noindex" in page.headers.get("x-robots-tag", "")
+        and page.text.count("<h1") == 1
+        and not externes,
+        f"HTTP {page.status_code} · h1×{page.text.count('<h1')} · {len(externes)} URL externe(s)",
+    )
+    check(
+        "limiteur d'annulation : 10 requêtes consommées, fenêtre pleine",
+        hits["n"] == 10,
+        f"{hits['n']} requêtes /api/annulation* dans la fenêtre",
+    )
+
     print("\n… pause de 61 s avant la mesure exacte du rate limit\n")
     time.sleep(61)
 
-    # ── 8. Rafale : la 11e création de la minute doit être refusée ─────────
+    # ── 9. Rafale : la 11e création de la minute doit être refusée ─────────
     codes = []
     retry_after = None
     for index in range(12):
@@ -293,7 +568,7 @@ def main() -> int:
         f"codes {codes}, premier 429 à l'envoi n°{first_429}, Retry-After {retry_after}",
     )
 
-    # ── 9. Clients, paramètres, statistiques ──────────────────────────────
+    # ── 10. Clients, paramètres, statistiques ─────────────────────────────
     r = staff.get("/api/admin/clients")
     clients = r.json().get("clients", []) if r.status_code == 200 else []
     check(
@@ -335,7 +610,31 @@ def main() -> int:
         f"{len(api_series)} jours comparés, écarts {mismatches or 'aucun'}",
     )
 
-    # ── 10. Nettoyage ─────────────────────────────────────────────────────
+    # ── 11. Rafale d'annulations : la 11e requête de la minute doit être refusée
+    # Le limiteur d'annulation est partagé par la vérification et l'annulation :
+    # c'est lui qui borne une éventuelle énumération de références.
+    print("\n… pause de 61 s avant la mesure exacte du limiteur d'annulation\n")
+    time.sleep(61)
+    codes_annul = []
+    retry_annul = None
+    for index in range(12):
+        r = annul.post(
+            "/api/annulation",
+            json={"reference": "TB-ZZZZ", "telephone": f"06 99 66 00 {index:02d}"},
+        )
+        codes_annul.append(r.status_code)
+        if r.status_code == 429 and retry_annul is None:
+            retry_annul = r.headers.get("retry-after")
+    premier_429 = codes_annul.index(429) + 1 if 429 in codes_annul else None
+    check(
+        "rafale d'annulations : 10 acceptées, la 11e refusée en 429 + Retry-After",
+        premier_429 == 11
+        and codes_annul[:10] == [404] * 10
+        and retry_annul is not None,
+        f"codes {codes_annul}, premier 429 à l'envoi n°{premier_429}, Retry-After {retry_annul}",
+    )
+
+    # ── 12. Nettoyage ─────────────────────────────────────────────────────
     cleaned = query("SELECT id FROM reservations WHERE note LIKE 'TEST-AUTO%'")
     ids = [row["id"] for row in cleaned]
     conn = sqlite3.connect(DB_PATH)

@@ -18,6 +18,8 @@ places restantes affichées. Les compteurs du dashboard, eux, restent inchangés
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import itertools
 import os
 import re
@@ -665,6 +667,192 @@ def transition(conn: sqlite3.Connection, resa_id: str, action: str | None, motif
     updated = db.one(conn, "SELECT * FROM reservations WHERE id = ?", (resa_id,))
     assert updated is not None
     return resa_dict(updated)
+
+
+# ── Annulation en ligne par le client ───────────────────────────────────────
+#
+# Le client n'a pas de compte : la preuve d'identité est le couple
+# référence + téléphone. Deux conséquences tenues ici :
+#
+# • la référence seule ne doit jamais rien révéler ni rien écrire, donc
+#   l'existence de la réservation et la correspondance du téléphone sont
+#   testées ensemble, et l'échec renvoie un 404 unique et générique ;
+# • les deux numéros sont comparés sous forme canonique (10 chiffres), via un
+#   condensé, donc à temps constant et indépendamment des espaces, points ou
+#   de l'indicatif +33.
+
+NOT_FOUND = "Aucune réservation ne correspond à ces informations."
+REF_INPUT_RE = re.compile(r"^TB-[A-Z0-9]{4}$")
+MOTIF_ANNULATION = "Annulation en ligne"
+ANNULABLE = ("attente", "confirmee")
+
+
+def phone_key(raw: Any) -> str:
+    """Forme comparable d'un numéro : chiffres seuls, indicatif ramené à 0."""
+    return digits_only(normalize_phone(str(raw or "")))
+
+
+def same_phone(left: Any, right: Any) -> bool:
+    """Vrai si les deux numéros désignent la même ligne, comparaison à temps constant.
+
+    Les condensés ont toujours la même taille : la durée de la comparaison ne
+    dépend donc ni du contenu ni de la longueur des entrées.
+    """
+    digest_left = hashlib.sha256(phone_key(left).encode("utf-8")).digest()
+    digest_right = hashlib.sha256(phone_key(right).encode("utf-8")).digest()
+    return hmac.compare_digest(digest_left, digest_right)
+
+
+def _cancel_reference(raw: Any) -> str:
+    """Référence normalisée (majuscules, sans espaces) ou 422 explicite."""
+    text = str(raw or "").strip().upper().replace(" ", "").replace("—", "-").replace("–", "-")
+    if not REF_INPUT_RE.match(text):
+        raise ApiError(422, "La référence ressemble à TB-XXXX (quatre caractères, par exemple TB-K7QM).")
+    return text
+
+
+def _cancel_phone(raw: Any) -> str:
+    """Téléphone de recherche : refusé seulement s'il n'a pas l'air d'un numéro."""
+    text = str(raw or "").strip()
+    if len(phone_key(text)) < 9:
+        raise ApiError(422, "Indiquez le téléphone utilisé lors de la réservation (exemple : 06 12 34 56 78).")
+    return text
+
+
+def _cancel_row(conn: sqlite3.Connection, reference: str) -> sqlite3.Row | None:
+    return db.one(
+        conn,
+        """
+        SELECT r.*, c.telephone AS client_telephone, c.nom AS client_nom, c.prenom AS client_prenom
+        FROM reservations r JOIN clients c ON c.id = r.client_id
+        WHERE upper(r.reference) = ?
+        """,
+        (reference,),
+    )
+
+
+def _cancel_blocker(row: sqlite3.Row, restaurant: dict[str, Any]) -> str:
+    """Raison (destinée au client) pour laquelle l'annulation est refusée, '' sinon.
+
+    Appelée seulement après correspondance du couple référence/téléphone : les
+    messages peuvent donc nommer l'état de *cette* réservation sans trahir une
+    autre ligne.
+    """
+    phone = restaurant["telephone"]
+    statut = row["statut"]
+    if statut == "annulee":
+        return "Cette réservation est déjà annulée."
+    if statut == "no_show":
+        return f"Cette réservation a été pointée comme non honorée (no-show). Appelez le restaurant au {phone}."
+    if statut == "terminee":
+        return f"Cette réservation est déjà terminée. Appelez le restaurant au {phone} pour toute question."
+    if statut not in ANNULABLE:
+        return f"Cette réservation ne peut pas être annulée en ligne. Appelez le restaurant au {phone}."
+    now = now_local()
+    today = now.date().isoformat()
+    if row["date"] < today:
+        return (
+            f"Cette réservation date du {row['date']} : l'annulation en ligne est fermée. "
+            f"Appelez le restaurant au {phone}."
+        )
+    if row["date"] == today and minutes_of(row["heure"]) <= now.hour * 60 + now.minute:
+        return (
+            f"Le créneau de {row['heure']} a déjà commencé : l'annulation en ligne est fermée. "
+            f"Appelez le restaurant au {phone}."
+        )
+    return ""
+
+
+def cancel_lookup(conn: sqlite3.Connection, payload: Any) -> dict[str, Any]:
+    """Étape 1 du parcours public : récapitulatif en lecture seule.
+
+    Aucune écriture : même une réservation annulable reste intacte tant que le
+    client n'a pas cliqué sur « Annuler ma réservation ».
+    """
+    restaurant = get_restaurant(conn)
+    reference = _cancel_reference(getattr(payload, "reference", None))
+    telephone = _cancel_phone(getattr(payload, "telephone", None))
+    row = _cancel_row(conn, reference)
+    # Les deux termes sont évalués dans tous les cas : la durée de la réponse
+    # ne dit pas si la référence existe.
+    matched = same_phone(row["client_telephone"] if row else "", telephone)
+    if not (row is not None and matched):
+        audit("annulation.verification.echec", "-", "site public", reference)
+        raise ApiError(404, NOT_FOUND)
+
+    blocker = _cancel_blocker(row, restaurant)
+    return {
+        "reference": row["reference"],
+        "statut": row["statut"],
+        "date": row["date"],
+        "heure": row["heure"],
+        "couverts": row["couverts"],
+        "nomComplet": f"{row['client_prenom']} {row['client_nom']}".strip(),
+        "annulable": not blocker,
+        "raison": blocker,
+        "motif": row["motif"],
+        "restaurant": {
+            "nom": restaurant["nom"],
+            "ville": restaurant["ville"],
+            "adresse": restaurant["adresse"],
+            "telephone": restaurant["telephone"],
+        },
+    }
+
+
+def cancel_booking(conn: sqlite3.Connection, payload: Any) -> dict[str, Any]:
+    """Étape 2 : annule réellement, sans jamais supprimer la ligne."""
+    restaurant = get_restaurant(conn)
+    reference = _cancel_reference(getattr(payload, "reference", None))
+    telephone = _cancel_phone(getattr(payload, "telephone", None))
+    motif = _text(getattr(payload, "motif", None), "Le motif", required=False, maxlen=120) or MOTIF_ANNULATION
+
+    row = _cancel_row(conn, reference)
+    matched = same_phone(row["client_telephone"] if row else "", telephone)
+    if not (row is not None and matched):
+        audit("annulation.echec", "-", "site public", reference)
+        raise ApiError(404, NOT_FOUND)
+
+    blocker = _cancel_blocker(row, restaurant)
+    if blocker:
+        raise ApiError(409, blocker)
+
+    now = utc_now()
+    # L'UPDATE garde sa condition de statut : deux annulations simultanées
+    # (client + restaurant) ne peuvent pas produire deux fois le même état, et
+    # la seconde voit la première.
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        changed = conn.execute(
+            "UPDATE reservations SET statut = 'annulee', motif = ?, maj_le = ? "
+            "WHERE id = ? AND statut IN ('attente', 'confirmee')",
+            (motif, now, row["id"]),
+        )
+        if changed.rowcount != 1:
+            raise ApiError(
+                409,
+                "Cette réservation vient d'être modifiée par le restaurant : vérifiez son état avant de réessayer.",
+            )
+        conn.execute(
+            "INSERT INTO resa_events (resa_id, action, statut_avant, statut_apres, motif, par, horodatage)"
+            " VALUES (?, 'annuler', ?, 'annulee', ?, 'site public', ?)",
+            (row["id"], row["statut"], motif[:120], now),
+        )
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+
+    audit("annulation.en_ligne", row["id"], "site public", f"{row['reference']} {row['date']} {row['heure']}")
+    return {
+        "reference": row["reference"],
+        "statut": "annulee",
+        "date": row["date"],
+        "heure": row["heure"],
+        "couverts": row["couverts"],
+        "annuleeLe": now,
+        "motif": motif,
+    }
 
 
 # ── Lectures du dashboard ────────────────────────────────────────────────────

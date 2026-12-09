@@ -83,7 +83,7 @@ recalculées en Python depuis le jeu de données exporté.
 python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateurs
 ```
 
-## Mode connecté (v0.2)
+## Mode connecté (v0.3)
 
 ```bash
 ./server/run.sh            # base créée + remplie au premier lancement, puis uvicorn
@@ -92,6 +92,7 @@ python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateur
 | URL | Rôle |
 |---|---|
 | `http://127.0.0.1:8800/` | page publique de réservation (mobile d'abord) |
+| `http://127.0.0.1:8800/annulation` | page publique d'annulation (référence + téléphone) |
 | `http://127.0.0.1:8800/admin/` | dashboard, redirige vers la connexion sans session |
 | `http://127.0.0.1:8800/api/...` | API JSON (voir `server/app.py`) |
 | `http://127.0.0.1:8800/healthz` | `{"ok":true}` |
@@ -104,11 +105,38 @@ python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateur
   sinon. Les six vues sont identiques dans les deux modes.
 - Règles métier identiques en JS et en Python : couverts confirmés = `confirmee` + `terminee`,
   `arriver`/`terminer`/`no_show` seulement sur une date du jour ou passée.
-- Contrôles reproductibles : `python3 tools/check_api.py` et `python3 tools/check_sql.py`
-  (voir `docs/verification-v2.md` pour les mesures de la revue indépendante).
 
-Exposition publique temporaire, si besoin : `cloudflared tunnel --url http://127.0.0.1:8800`
-— l'URL `*.trycloudflare.com` ne vit que le temps du processus.
+### Annulation en ligne (v0.3)
+
+Le client annule sans téléphoner, sans compte et sans e-mail. Deux points d'entrée :
+
+| Route | Rôle |
+|---|---|
+| `POST /api/annulation/verification` | récapitulatif en lecture seule : `{reference, telephone}` → nom, date, heure, couverts, statut, `annulable` |
+| `POST /api/annulation` | annulation : `{reference, telephone, motif?}` → `200 {reference, statut:"annulee", date, heure, couverts, annuleeLe}` |
+
+- La **référence seule ne suffit jamais** : le couple référence + téléphone est exigé, le
+  téléphone est comparé sous forme canonique (`06 12 34 56 78`, `+33 6 12 34 56 78` et
+  `0612345678` désignent la même ligne) et à temps constant (`hmac.compare_digest` sur un
+  condensé SHA-256).
+- Échec du couple → `404` avec un message **unique et générique**, identique pour une
+  référence inconnue et pour un mauvais téléphone : aucun oracle d'existence, aucune donnée
+  d'une autre réservation dans le corps de la réponse.
+- Annulation acceptée seulement pour `attente` et `confirmee`, et seulement **avant l'heure
+  du créneau** (Europe/Paris). Sinon `409` explicite avec le numéro du restaurant.
+- Écriture : `statut='annulee'`, `motif` (défaut « Annulation en ligne »), `maj_le`, un
+  événement `resa_events` (`action='annuler'`, `par='site public'`). Aucune ligne n'est
+  jamais supprimée : la réservation reste dans l'historique du client et le recalcul des
+  couverts confirmés de l'Aperçu la retire automatiquement.
+- Même limiteur que la création : 10 requêtes/minute/IP (`scope="annulation"`), `429` avec
+  `Retry-After`.
+
+- Contrôles reproductibles : `python3 tools/check_api.py` et `python3 tools/check_sql.py`
+  (voir `docs/verification-v3.md` pour les mesures de la version en production).
+
+Exposition publique : `deploy/provision-caddy.sh` installe l'app sur un serveur déjà servi par
+Caddy (`https://reservation-192-248-172-80.sslip.io` pour la démo actuelle) ; en local, un
+tunnel jetable reste possible avec `cloudflared tunnel --url http://127.0.0.1:8800`.
 
 ## Hors périmètre
 

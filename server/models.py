@@ -42,6 +42,16 @@ class TransitionIn(BaseModel):
     motif: Optional[str] = None
 
 
+class AnnulationIn(BaseModel):
+    """Annulation par le client : le couple référence + téléphone fait foi."""
+
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
+
+    reference: Optional[str] = None
+    telephone: Optional[str] = None
+    motif: Optional[str] = None
+
+
 class ParametresIn(BaseModel):
     """Patch partiel des réglages : tout champ absent reste inchangé."""
 
@@ -76,6 +86,7 @@ def dump_models() -> dict[str, Any]:
         "ReservationIn": ReservationIn.model_json_schema(),
         "LoginIn": LoginIn.model_json_schema(),
         "TransitionIn": TransitionIn.model_json_schema(),
+        "AnnulationIn": AnnulationIn.model_json_schema(),
         "ParametresIn": ParametresIn.model_json_schema(),
         "ClientIn": ClientIn.model_json_schema(),
     }

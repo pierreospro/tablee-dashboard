@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Annuler une réservation — La Belle Époque (Rouen)</title>
+<meta name="description" content="Annuler une réservation en ligne : indiquez la référence reçue à la réservation et le numéro de téléphone utilisé.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d5b48'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='17' font-weight='600' fill='%23fff' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/public/resa.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au formulaire d’annulation</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Annulation en ligne</p>
+    <h1>Annuler une réservation</h1>
+    <p class="meta" id="resto-meta">Rouen · chargement des informations…</p>
+    <p class="banner" role="note">
+      Démonstration — les réservations sont réelles dans la base de démonstration, pas dans un
+      système de production.
+    </p>
+  </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <section class="step" id="etape-recherche" aria-labelledby="titre-recherche">
+    <h2 id="titre-recherche"><span class="num" aria-hidden="true">1</span> Retrouver ma réservation</h2>
+    <p class="hint">
+      La référence figure sur l’écran de confirmation, au format <strong>TB-XXXX</strong>.
+      Les deux informations sont demandées : la référence seule ne suffit pas.
+    </p>
+    <form id="annul-form" novalidate data-testid="annul-form">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="f-ref">Référence <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-ref" name="reference" type="text" autocomplete="off" autocapitalize="characters"
+                 spellcheck="false" maxlength="12" placeholder="TB-XXXX" required data-testid="annul-ref">
+        </div>
+        <div class="field full">
+          <label for="f-tel">Téléphone utilisé pour réserver <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-tel" name="telephone" type="tel" autocomplete="tel" maxlength="30"
+                 placeholder="06 12 34 56 78" required data-testid="annul-tel">
+          <span class="help">Le numéro peut être saisi avec ou sans espaces, avec ou sans +33.</span>
+        </div>
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submit" data-testid="annul-search">Retrouver ma réservation</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="step" id="etape-recap" aria-labelledby="titre-recap" hidden tabindex="-1" data-testid="annul-recap">
+    <h2 id="titre-recap"><span class="num" aria-hidden="true">2</span> Vérifier ma réservation</h2>
+    <dl class="recap-dl">
+      <dt>Référence</dt><dd id="recap-ref" data-testid="annul-recap-ref">—</dd>
+      <dt>Nom</dt><dd id="recap-nom">—</dd>
+      <dt>Date</dt><dd id="recap-date">—</dd>
+      <dt>Heure</dt><dd id="recap-heure">—</dd>
+      <dt>Couverts</dt><dd id="recap-couverts">—</dd>
+      <dt>Statut</dt><dd id="recap-statut">—</dd>
+    </dl>
+
+    <p class="state" id="recap-raison" role="status" hidden></p>
+    <p class="form-error" id="recap-error" role="alert" hidden></p>
+
+    <div class="form-actions" id="recap-actions">
+      <button type="button" class="btn btn-danger" id="annul-confirm" data-testid="annul-confirm">Annuler ma réservation</button>
+      <button type="button" class="btn-link" id="annul-back">Ce n’est pas ma réservation</button>
+    </div>
+
+    <div class="confirm-box" id="confirm-box" role="group" aria-labelledby="confirm-question" hidden>
+      <p id="confirm-question"><strong>Confirmer l’annulation ?</strong></p>
+      <p>La table sera libérée tout de suite et l’annulation ne peut pas être annulée.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-danger" id="annul-yes" data-testid="annul-yes">Oui, annuler définitivement</button>
+        <button type="button" class="btn" id="annul-no">Non, conserver ma réservation</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step confirm" id="etape-faite" aria-labelledby="titre-faite" hidden tabindex="-1" data-testid="annul-done">
+    <h2 id="titre-faite">Réservation annulée</h2>
+    <p class="hint">La table est libérée, vous n’avez rien d’autre à faire.</p>
+    <p class="ref-label">Votre référence</p>
+    <p class="ref" id="done-ref" data-testid="annul-done-ref">—</p>
+    <dl>
+      <dt>Date</dt><dd id="done-date">—</dd>
+      <dt>Heure</dt><dd id="done-heure">—</dd>
+      <dt>Couverts</dt><dd id="done-couverts">—</dd>
+      <dt>Motif</dt><dd id="done-motif">—</dd>
+    </dl>
+    <p class="note" id="done-note"></p>
+    <div class="form-actions">
+      <a class="btn btn-primary" href="/" id="done-again">Réserver une autre table</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span id="foot-resto">La Belle Époque — Rouen</span>
+    <a href="/">Réserver une table</a>
+  </div>
+</footer>
+
+<noscript>
+  <div class="wrap"><p class="form-error">L’annulation en ligne nécessite JavaScript. Appelez le restaurant pour annuler.</p></div>
+</noscript>
+
+<script type="module" src="/public/annulation.js"></script>
+</body>
+</html>

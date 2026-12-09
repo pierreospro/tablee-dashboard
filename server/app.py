@@ -2,6 +2,7 @@
 
 Un seul processus, même origine, aucun CORS :
     /            page publique de réservation
+    /annulation  page publique d'annulation (référence + téléphone)
     /admin/      dashboard existant (même interface) en mode connecté
     /api/*       API JSON
     /healthz     {"ok": true}
@@ -25,13 +26,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import auth, booking, db
-from .models import ClientIn, LoginIn, ParametresIn, ReservationIn, TransitionIn
+from .models import AnnulationIn, ClientIn, LoginIn, ParametresIn, ReservationIn, TransitionIn
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("tablee")
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_INDEX = ROOT / "public" / "index.html"
+ANNULATION_PAGE = ROOT / "public" / "annulation.html"
 LOGIN_PAGE = ROOT / "admin" / "connexion.html"
 
 CSP = (
@@ -70,7 +72,7 @@ ADMIN_SHELL = build_admin_shell()
 
 app = FastAPI(
     title="Tablée — réservation et dashboard",
-    version="0.2.0",
+    version="0.3.0",
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -239,6 +241,32 @@ def api_create_reservation(request: Request, response: Response, payload: Reserv
     return {**body, "restaurant": restaurant["nom"]}
 
 
+@app.post("/api/annulation/verification")
+def api_annulation_verification(
+    request: Request, response: Response, payload: AnnulationIn = Body(...)
+) -> dict[str, Any]:
+    """Récapitulatif en lecture seule : rien n'est annulé à ce stade.
+
+    Même limiteur que la création (10/min/IP) : un attaquant ne peut pas
+    énumérer des références au-delà d'une rafale, et le couple
+    référence/téléphone doit de toute façon correspondre.
+    """
+    rate_limit(request, limit=10, window=60.0, scope="annulation")
+    with db.session() as conn:
+        body = booking.cancel_lookup(conn, payload)
+    response.headers["Cache-Control"] = "no-store"
+    return body
+
+
+@app.post("/api/annulation")
+def api_annulation(request: Request, response: Response, payload: AnnulationIn = Body(...)) -> dict[str, Any]:
+    rate_limit(request, limit=10, window=60.0, scope="annulation")
+    with db.session() as conn:
+        body = booking.cancel_booking(conn, payload)
+    response.headers["Cache-Control"] = "no-store"
+    return body
+
+
 # ── Authentification ────────────────────────────────────────────────────────
 
 
@@ -359,6 +387,13 @@ def no_store(response: Response) -> None:
 def page_publique(response: Response):
     no_store(response)
     return FileResponse(PUBLIC_INDEX, media_type="text/html; charset=utf-8")
+
+
+@app.get("/annulation", response_class=HTMLResponse)
+def page_annulation(response: Response):
+    no_store(response)
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return FileResponse(ANNULATION_PAGE, media_type="text/html; charset=utf-8", headers=dict(response.headers))
 
 
 @app.get("/admin", include_in_schema=False)
