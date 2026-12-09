@@ -60,6 +60,26 @@ await store.remove('clients', id)
 Brancher une API ou une base revient à réécrire `store.js` : les vues ne connaissent
 que cette interface. Aucun `localStorage.getItem` ailleurs dans le code.
 
+## Mode démonstration (dashboard sans mot de passe)
+
+Le pied de page de la page publique contient un lien « Espace du restaurant ». Il pointe vers
+`/espace-restaurant`, qui :
+
+- redirige vers le **chemin de démonstration secret** si `TABLEE_DEMO_PATH` est défini dans
+  l'environnement du service (fichier `/etc/tablee/env`, hors dépôt) — une vraie session signée
+  est émise côté serveur, sans mot de passe, avec audit `auth.demo` ;
+- redirige vers `/admin/connexion` sinon (comportement de production).
+
+Le chemin est un jeton aléatoire de 32 caractères, jamais commité (le dépôt est public), et
+`/admin/` reste protégé : le contourner exige de connaître le jeton. Pour refermer l'accès :
+
+```bash
+sudo sed -i '/^TABLEE_DEMO_PATH=/d' /etc/tablee/env && sudo systemctl restart tablee
+```
+
+Le code d'authentification n'est pas court-circuité : la démo passe par `auth.make_session`,
+donc cookies, expiration, audit et règles restent identiques à une connexion classique.
+
 ## Indicateurs : définitions
 
 Tous les chiffres sont recalculés depuis les réservations (`js/metrics.js`), jamais codés
