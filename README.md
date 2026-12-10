@@ -103,7 +103,7 @@ recalculées en Python depuis le jeu de données exporté.
 python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateurs
 ```
 
-## Mode connecté (v0.3)
+## Mode connecté (v0.4)
 
 ```bash
 python3 -m pip install -r deploy/requirements.txt   # fastapi + uvicorn épinglés
@@ -172,7 +172,8 @@ Le client annule sans téléphoner, sans compte et sans e-mail. Deux points d'en
   `Retry-After`.
 
 - Contrôles reproductibles : `python3 tools/check_api.py` et `python3 tools/check_sql.py`
-  (voir `docs/verification-v3.md` pour les mesures de la version en production).
+  (voir `docs/verification-v4.md` pour les mesures de la remise en état, et
+  `docs/verification-v3.md` pour la version en production).
 
 Exposition publique : `deploy/provision-caddy.sh` installe l'app sur un serveur déjà servi par
 Caddy (`https://reservation-192-248-172-80.sslip.io` pour la démo actuelle) ; en local, un
