@@ -1,4 +1,7 @@
-/* Connexion au dashboard connecté — même palette que le reste de Tablée. */
+/* Connexion au dashboard connecté — même palette que le reste de Tablée.
+   Mêmes polices auto-hébergées que le dashboard (./fonts.css). */
+
+@import url("./fonts.css");
 
 :root {
   --paper: #f6f5f1;
@@ -11,7 +14,10 @@
   --accent-dark: #0a4a3a;
   --danger: #9c2b1e;
   --radius: 14px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --display: "Clash Display", "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --sans: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --serif: var(--display);
+  --font: var(--sans);
 }
 
 * { box-sizing: border-box; }
@@ -32,7 +38,7 @@ body {
 
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-h1 { margin: 18px 0 2px; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+h1 { margin: 18px 0 2px; font-family: var(--display); font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
 p { margin: 0; }
 
 .auth-card {

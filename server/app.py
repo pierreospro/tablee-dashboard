@@ -14,6 +14,7 @@ anti-sniffing, écritures réservées au staff, rate limit sur la création.
 from __future__ import annotations
 
 import logging
+import mimetypes
 import os
 import time
 from collections import deque
@@ -34,6 +35,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("tablee")
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# StaticFiles s'appuie sur mimetypes : sans cet enregistrement, un .woff2
+# part en application/octet-stream (certains proxies le refusent).
+mimetypes.add_type("font/woff2", ".woff2")
 
 # Entrée de démonstration sans mot de passe : chemin secret, seulement si la
 # variable est posée dans l'environnement du service (jamais dans le dépôt).
@@ -562,5 +567,6 @@ def head_robots() -> Response:
 
 app.mount("/css", StaticFiles(directory=ROOT / "css"), name="css")
 app.mount("/js", StaticFiles(directory=ROOT / "js"), name="js")
+app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 app.mount("/data", StaticFiles(directory=ROOT / "data"), name="data")
 app.mount("/public", StaticFiles(directory=ROOT / "public"), name="public")
