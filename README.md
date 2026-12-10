@@ -185,7 +185,7 @@ Mesures de la remise en état (bugs corrigés, sorties brutes) :
 
 ```bash
 python3 -m pip install -r deploy/requirements.txt -r tests/requirements.txt
-python3 -m pytest                  # 226 tests, ~4 s, aucun port, aucun réseau
+python3 -m pytest                  # 228 tests, ~4 s, aucun port, aucun réseau
 python3 -m pytest -q tests/test_cancel.py     # un fichier
 ```
 
@@ -206,6 +206,7 @@ l'horloge supposée de la machine.
 | `test_persistence.py` | écriture relue après fermeture/réouverture complète du client ASGI, transition et annulation publiques persistées, journal d'audit sans secret, WAL + clés étrangères |
 | `test_security.py` | limiteur 10/min, `X-Forwarded-For` usurpé sans effet, proxy de confiance lisant le dernier maillon, `X-Forwarded-Proto` non cru sans proxy, injection SQL inerte, CSP sans `unsafe-inline` pour les scripts |
 | `test_seed_quality.py` | aucune réservation créée « dans le futur », statuts/tables cohérents, références uniques, pas de client deux fois au même créneau, génération déterministe, horizon −60/+30 jours |
+| `test_concurrency.py` | deux créations simultanées pour les dernières places : un 201 et un 409, une seule ligne écrite, jamais « database is locked » |
 
 Deux contrôles complémentaires restent utiles, et sont plus lents par construction :
 

@@ -72,7 +72,7 @@ Deux durcissements sans effet visible, ajoutés au passage :
 - migration de `@app.on_event("startup")` vers `lifespan` (l'API est dépréciée
   dans FastAPI 0.133 et polluait la sortie de tests).
 
-## 3. Suite de tests automatisés — 226/226
+## 3. Suite de tests automatisés — 228/228
 
 ```console
 $ python3 -m pytest
@@ -85,7 +85,8 @@ tests/test_public_api.py ................ 53
 tests/test_security.py .................. 10
 tests/test_seed_quality.py ..............  8
 tests/test_transitions.py ............... 21
-============================= 226 passed in 3.30s ==============================
+tests/test_concurrency.py ...............  2
+============================= 228 passed in 3.55s ==============================
 ```
 
 Chaque test tourne sur une base SQLite jetable (`tmp_path`), un
@@ -96,8 +97,9 @@ aucun réseau n'est utilisé (`TestClient` exécute l'ASGI en mémoire).
 Couverture par nature : nominal (création, transitions, annulation, lectures),
 limites (1 et 12 couverts, J+0 et J+90, pagination, bornes des paramètres),
 erreurs (20 entrées invalides de création, 5 d'annulation, 12 de paramètres,
-404/405/409/422/429), persistance (fermeture/réouverture complète du client),
-sécurité (auth, CSRF par cookie, injection SQL, en-têtes).
+404/405/409/422/429), persistance (fermeture/réouverture complète du client), concurrence (deux
+créations simultanées pour les dernières places), sécurité (auth, cookie,
+injection SQL, en-têtes).
 
 ## 4. Contrôles HTTP réels — 55/55
 
@@ -137,6 +139,11 @@ Service, Clients, Statistiques, Paramètres), seuls appels
 « Confirmer » dans le panneau produit `200 PATCH
 /api/admin/reservations/res-1085`, un toast, et la ligne du tableau passe à
 « Confirmée » sans rechargement (défaut n°4).
+
+Paramètres depuis l'interface : ticket moyen 31,5 → 32,5 enregistré
+(`200 PATCH /api/admin/parametres`), toast « Établissement enregistré », valeur
+relue à 32,5 puis restaurée à 31,5 (`SELECT ticket_moyen FROM restaurant` →
+`31.5`). **0 erreur console**.
 
 ## 6. Persistance
 
