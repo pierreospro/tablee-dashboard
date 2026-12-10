@@ -178,6 +178,21 @@ def test_doublon_ne_s_applique_pas_a_une_autre_heure(client, payload):
     assert second.json()["reference"] != first.json()["reference"]
 
 
+def test_creneau_du_jour_deja_passe_a_un_message_distinct(client, payload, monkeypatch, sql):
+    """À 23:30, demander midi le jour même n'est pas « déjà pris » mais « passé »."""
+    from datetime import datetime as dt
+
+    fin_de_journee = dt.fromisoformat(f"{booking.today_iso()}T23:30:00").replace(tzinfo=booking.TZ)
+    monkeypatch.setattr(booking, "now_local", lambda: fin_de_journee)
+    avant = len(sql("SELECT id FROM reservations"))
+    response = client.post(
+        "/api/reservations", json={**payload, "date": booking.today_iso(), "heure": "12:00"}
+    )
+    assert response.status_code == 409
+    assert "déjà passé" in response.json()["erreur"]
+    assert len(sql("SELECT id FROM reservations")) == avant
+
+
 def test_couverts_maximum_avec_assemblage_de_tables(client, payload):
     """12 couverts : aucune table ne fait 12 places, l'API rapproche des tables."""
     response = client.post("/api/reservations", json={**payload, "couverts": 12})

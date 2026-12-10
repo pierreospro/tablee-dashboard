@@ -136,11 +136,15 @@ masquage.
 - **Aucune route `DELETE`** n'est exposée : ni une réservation ni un client ne se supprime par
   l'API. Une annulation change le statut et laisse la ligne (historique client, audit). Les seules
   suppressions sont celles de `tools/check_api.py`, qui nettoie ses propres lignes de test en SQL.
-- **Rate limit et proxy** : les limiteurs comptent par adresse de pair. `X-Forwarded-For` n'est lu
-  que si la connexion vient d'un proxy déclaré dans `TABLEE_TRUSTED_PROXIES` (ex.
-  `127.0.0.1,::1` derrière Caddy) ; dans ce cas seul le dernier maillon, ajouté par le proxy, fait
-  foi. Sans cette variable, un client qui change d'en-tête à chaque requête ne gagne pas un
-  compteur neuf.
+- **Rate limit et proxy** : les limiteurs comptent par adresse de pair, jamais par la valeur brute
+  d'un en-tête client. Deux configurations valides :
+  1. uvicorn normalise lui-même l'en-tête (`--proxy-headers --forwarded-allow-ips 127.0.0.1`,
+     c'est ce que fait `deploy/tablee.service`) : `request.client` porte alors l'adresse du client ;
+  2. uvicorn est lancé sans gestion de proxy : déclarer le proxy dans `TABLEE_TRUSTED_PROXIES`
+     (`127.0.0.1,::1`), et seul le **dernier** maillon de `X-Forwarded-For`, ajouté par le proxy,
+     est lu.
+  Sans l'une ou l'autre, l'en-tête est ignoré : un client qui le change à chaque requête ne gagne
+  pas un compteur neuf (c'était le cas avant correction).
 
 ### Annulation en ligne (v0.3)
 
@@ -174,11 +178,14 @@ Exposition publique : `deploy/provision-caddy.sh` installe l'app sur un serveur 
 Caddy (`https://reservation-192-248-172-80.sslip.io` pour la démo actuelle) ; en local, un
 tunnel jetable reste possible avec `cloudflared tunnel --url http://127.0.0.1:8800`.
 
+Mesures de la remise en état (bugs corrigés, sorties brutes) :
+**`docs/verification-v4.md`**.
+
 ## Contrôles automatisés
 
 ```bash
 python3 -m pip install -r deploy/requirements.txt -r tests/requirements.txt
-python3 -m pytest                  # 225 tests, ~4 s, aucun port, aucun réseau
+python3 -m pytest                  # 226 tests, ~4 s, aucun port, aucun réseau
 python3 -m pytest -q tests/test_cancel.py     # un fichier
 ```
 
@@ -203,7 +210,7 @@ l'horloge supposée de la machine.
 Deux contrôles complémentaires restent utiles, et sont plus lents par construction :
 
 ```bash
-python3 tools/check_api.py   # ~4 min : 53 contrôles HTTP réels sur :8800, avec 3 pauses de 61 s
+python3 tools/check_api.py   # ~4 min : 55 contrôles HTTP réels sur :8800, avec 3 pauses de 61 s
                              # pour mesurer le rate limit sans le contourner
 python3 tools/check_sql.py   # cohérence SQL (doublons de tables, liens orphelins)
 ```

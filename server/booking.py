@@ -553,12 +553,23 @@ def create_reservation(conn: sqlite3.Connection, payload: Any) -> tuple[int, dic
     try:
         occupancy = day_occupancy(conn, data["date"])
         state = slot_state(restaurant, get_tables(conn), occupancy, data["date"], data["heure"], data["couverts"])
+        voisins = lambda: neighbours(conn, data["date"], data["heure"], data["couverts"])
+        if state["passe"]:
+            # Message distinct de « vient d'être pris » : à 21 h, demander midi
+            # le jour même n'est pas un conflit de disponibilité mais un
+            # horaire déjà écoulé.
+            raise ApiError(
+                409,
+                "Ce créneau est déjà passé. Choisissez un autre horaire, "
+                f"ou appelez le restaurant au {restaurant['telephone']}.",
+                extra={"voisins": voisins()},
+            )
         if not state["disponible"] or not state["tables"]:
             raise ApiError(
                 409,
                 "Ce créneau vient d'être pris. Choisissez un autre horaire, "
                 f"ou appelez le restaurant au {restaurant['telephone']}.",
-                extra={"voisins": neighbours(conn, data["date"], data["heure"], data["couverts"])},
+                extra={"voisins": voisins()},
             )
         client = _upsert_client(conn, data)
         now = utc_now()

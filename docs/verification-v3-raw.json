@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "base": "http://127.0.0.1:8800",
   "controles": 55,
   "echecs": 0,
@@ -62,22 +62,22 @@
     {
       "controle": "GET /api/admin/etat → 200",
       "ok": true,
-      "detail": "1389 réservations, 141 clients"
+      "detail": "1447 réservations, 138 clients"
     },
     {
       "controle": "/etat : nombre de réservations identique à SQL",
       "ok": true,
-      "detail": "API 1389 / SQL 1389"
+      "detail": "API 1447 / SQL 1447"
     },
     {
       "controle": "/etat : nombre de clients identique à SQL",
       "ok": true,
-      "detail": "API 141 / SQL 141"
+      "detail": "API 138 / SQL 138"
     },
     {
       "controle": "couverts confirmés du jour identiques (API /etat vs SQL)",
       "ok": true,
-      "detail": "API 70 / SQL 70"
+      "detail": "API 53 / SQL 53"
     },
     {
       "controle": "GET /api/disponibilites → 24 créneaux (9 midi + 15 soir)",
@@ -92,7 +92,7 @@
     {
       "controle": "créneaux passés du jour marqués indisponibles",
       "ok": true,
-      "detail": "9 créneaux passés, tous indisponibles"
+      "detail": "sans objet à cette heure : aucun créneau du jour n'est encore passé"
     },
     {
       "controle": "8 entrées invalides → 422 avec message français, aucune trace serveur",
@@ -102,7 +102,7 @@
     {
       "controle": "POST /api/reservations → 201 + référence TB-XXXX",
       "ok": true,
-      "detail": "HTTP 201 réf TB-V2MV statut attente"
+      "detail": "HTTP 201 réf TB-Q2YP statut attente"
     },
     {
       "controle": "réponse de création contient le récapitulatif complet",
@@ -112,7 +112,7 @@
     {
       "controle": "deuxième envoi < 2 min → 200 et même référence (dédoublonnage)",
       "ok": true,
-      "detail": "HTTP 200 réf TB-V2MV"
+      "detail": "HTTP 200 réf TB-Q2YP"
     },
     {
       "controle": "une seule ligne en base pour ce doublon",
@@ -162,7 +162,7 @@
     {
       "controle": "réservation créée pour le parcours d'annulation → 201",
       "ok": true,
-      "detail": "HTTP 201 réf TB-M3Q6 2027-01-26 12:00"
+      "detail": "HTTP 201 réf TB-DEWD 2027-01-27 12:00"
     },
     {
       "controle": "référence inconnue → 404 générique",
@@ -182,12 +182,12 @@
     {
       "controle": "POST /api/annulation (téléphone à points) → 200 statut annulee",
       "ok": true,
-      "detail": "HTTP 200 {\"reference\": \"TB-M3Q6\", \"statut\": \"annulee\", \"date\": \"2027-01-26\", \"heure\": \"12:00\", \"couverts\": 2, \"annuleeLe\": \"2026-12-09T17:46:06Z\", \"motif\": \"Annulation e"
+      "detail": "HTTP 200 {\"reference\": \"TB-DEWD\", \"statut\": \"annulee\", \"date\": \"2027-01-27\", \"heure\": \"12:00\", \"couverts\": 2, \"annuleeLe\": \"2026-12-10T00:49:38Z\", \"motif\": \"Annulation e"
     },
     {
       "controle": "base : statut, motif par défaut et maj_le alignés sur la réponse",
       "ok": true,
-      "detail": "statut annulee · motif « Annulation en ligne » · maj_le 2026-12-09T17:46:06Z"
+      "detail": "statut annulee · motif « Annulation en ligne » · maj_le 2026-12-10T00:49:38Z"
     },
     {
       "controle": "audit : événement « annuler » avec par='site public'",
@@ -217,7 +217,7 @@
     {
       "controle": "annulation d'un créneau passé → 409 (fermeture explicite)",
       "ok": true,
-      "detail": "HTTP 409 Cette réservation date du 2026-12-08 : l'annulation en ligne est fermée. Appelez le restaurant a"
+      "detail": "HTTP 409 Cette réservation date du 2026-12-09 : l'annulation en ligne est fermée. Appelez le restaurant a"
     },
     {
       "controle": "annulation d'une réservation terminée → 409",
@@ -227,17 +227,17 @@
     {
       "controle": "annuler une confirmée la retire des couverts comptés (/api/admin/etat)",
       "ok": true,
-      "detail": "4 → 0 couverts confirmés le 2027-01-26, statut annulee"
+      "detail": "4 → 0 couverts confirmés le 2027-01-27, statut annulee"
     },
     {
       "controle": "aucune suppression : le nombre de lignes ne bouge pas",
       "ok": true,
-      "detail": "1394 avant → 1394 après l'annulation"
+      "detail": "1452 avant → 1452 après l'annulation"
     },
     {
       "controle": "créneau du jour déjà commencé → refus ; créneau encore à venir → accepté",
       "ok": true,
-      "detail": "commencé : « Le créneau de 18:46 a déjà commencé : l'annulation e » · à venir : « annulable »"
+      "detail": "commencé : « Le créneau de 01:49 a déjà commencé : l'annulation e » · à venir : « annulable »"
     },
     {
       "controle": "GET /annulation → 200, noindex, un seul h1, aucun CDN",
@@ -257,7 +257,7 @@
     {
       "controle": "GET /api/admin/clients → visites / no-shows / dernière visite",
       "ok": true,
-      "detail": "160 clients"
+      "detail": "157 clients"
     },
     {
       "controle": "PATCH /api/admin/parametres → valeur enregistrée puis restaurée",
