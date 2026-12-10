@@ -1,0 +1,6 @@
+[tool.pytest.ini_options]
+# La suite vit dans tests/ et importe le paquet `server` depuis la racine du
+# dépôt : ces deux lignes suffisent à la lancer sans installation préalable.
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

@@ -248,6 +248,12 @@ class Builder:
         moment = moment.replace(
             hour=rand_int(rng, 9, 20), minute=pick(rng, [0, 10, 15, 25, 30, 40, 45, 55]), second=0, microsecond=0
         )
+        # Une réservation ne peut pas avoir été créée après l'instant courant.
+        # Pour les créneaux du jour, le tirage (0 à 18 jours d'avance, heure
+        # entre 9 h et 20 h) tombait sinon sur une heure encore à venir : le
+        # panneau de détail affichait « Créée le » dans le futur.
+        if moment > self.now:
+            moment = self.now - timedelta(minutes=rand_int(rng, 5, 90))
         return moment.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
     def note_pool(self, heure: str) -> list[str]:

@@ -86,6 +86,23 @@ def verify_password(stored: str, password: str) -> bool:
         return False
 
 
+_dummy_hash: str | None = None
+
+
+def verify_dummy(password: str) -> bool:
+    """Coût équivalent à une vérification réelle, pour un compte inexistant.
+
+    Sans cela, une réponse « identifiants incorrects » arrive plus vite quand
+    l'email n'existe pas (aucun PBKDF2 lancé) : le temps de réponse dit quels
+    comptes existent. Le résultat est toujours False.
+    """
+    global _dummy_hash
+    if _dummy_hash is None:
+        _dummy_hash = hash_password("compte-inexistant-mot-de-passe", iterations=ITERATIONS)
+    verify_password(_dummy_hash, password)
+    return False
+
+
 # ── Sessions ─────────────────────────────────────────────────────────────────
 
 

@@ -19,7 +19,11 @@ class ReservationIn(BaseModel):
 
     date: Optional[str] = None
     heure: Optional[str] = None
-    couverts: Optional[Union[int, str, float]] = None
+    # `Any` volontaire : avec `Union[int, str, float]`, Pydantic convertit
+    # `true` en 1 (mode laxiste) et la validation métier ne voit plus le
+    # booléen. Ici la valeur arrive telle quelle et `booking.validate_booking`
+    # la refuse explicitement, avec un message en français.
+    couverts: Optional[Any] = None
     nom: Optional[str] = None
     prenom: Optional[str] = None
     telephone: Optional[str] = None
@@ -62,11 +66,12 @@ class ParametresIn(BaseModel):
     adresse: Optional[str] = None
     telephone: Optional[str] = None
     email: Optional[str] = None
-    capacite: Optional[Union[int, str, float]] = None
-    capaciteMidi: Optional[Union[int, str, float]] = None
-    capaciteSoir: Optional[Union[int, str, float]] = None
-    ticketMoyen: Optional[Union[int, str, float]] = None
-    dureeServiceMin: Optional[Union[int, str, float]] = None
+    # Même raison que pour `couverts` : un booléen ne doit pas devenir 1.
+    capacite: Optional[Any] = None
+    capaciteMidi: Optional[Any] = None
+    capaciteSoir: Optional[Any] = None
+    ticketMoyen: Optional[Any] = None
+    dureeServiceMin: Optional[Any] = None
     creneauxMidi: Optional[list[str]] = None
     creneauxSoir: Optional[list[str]] = None
 

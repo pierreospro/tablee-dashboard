@@ -1,0 +1,6 @@
+# Dépendances des tests (en plus de deploy/requirements.txt pour le serveur).
+#   python3 -m pip install -r deploy/requirements.txt -r tests/requirements.txt
+#   python3 -m pytest
+pytest==9.2.0
+# `fastapi.testclient.TestClient` s'appuie sur httpx.
+httpx==0.28.1

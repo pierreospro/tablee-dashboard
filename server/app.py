@@ -17,6 +17,7 @@ import logging
 import os
 import time
 from collections import deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -76,12 +77,29 @@ ADMIN_SHELL = build_admin_shell()
 
 # ── Application ─────────────────────────────────────────────────────────────
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Vérifie le schéma au démarrage (l'ancien `@app.on_event` est déprécié).
+
+    La base n'est pas créée ici : `server/run.sh` lance `server/seed_db.py`
+    quand elle manque. On se contente de garantir les tables et de prévenir
+    clairement si l'établissement n'est pas amorcé.
+    """
+    with db.session() as conn:
+        db.init_schema(conn)
+        if not db.is_seeded(conn):
+            log.warning("Base vide : lancez `python3 server/seed_db.py` avant d'utiliser l'API.")
+    yield
+
+
 app = FastAPI(
     title="Tablée — réservation et dashboard",
     version="0.3.0",
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
+    lifespan=lifespan,
 )
 
 
@@ -116,7 +134,12 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     errors = exc.errors()
     location = ""
     if errors:
-        location = ".".join(str(part) for part in errors[0].get("loc", []) if part != "body")
+        # Seuls les noms de champs sont repris : sur un JSON malformé, Pydantic
+        # renvoie un index numérique (« 1 »), qui ne désigne aucun champ et
+        # n'aiderait pas le client.
+        location = ".".join(
+            str(part) for part in errors[0].get("loc", []) if isinstance(part, str) and part not in ("body", "query", "path")
+        )
     suffix = f" (champ « {location} »)" if location else ""
     return JSONResponse(
         {"erreur": f"Requête illisible{suffix} : vérifiez les données envoyées."},
@@ -147,30 +170,51 @@ async def unhandled_error_handler(request: Request, exc: Exception):
     return JSONResponse({"erreur": "Erreur interne du serveur. Réessayez dans un instant."}, status_code=500)
 
 
-@app.on_event("startup")
-def startup() -> None:
-    with db.session() as conn:
-        db.init_schema(conn)
-        if not db.is_seeded(conn):
-            log.warning("Base vide : lancez `python3 server/seed_db.py` avant d'utiliser l'API.")
-
-
 # ── Garde-fous ──────────────────────────────────────────────────────────────
 
 
+TRUSTED_PROXIES = {
+    ip.strip()
+    for ip in (os.environ.get("TABLEE_TRUSTED_PROXIES") or "").split(",")
+    if ip.strip()
+}
+
+
 def client_ip(request: Request) -> str:
+    """Adresse utilisée comme clé de rate limit.
+
+    `X-Forwarded-For` n'est lu que si la connexion vient d'un proxy déclaré
+    (`TABLEE_TRUSTED_PROXIES`, liste d'IP séparées par des virgules). Sinon un
+    client peut envoyer un en-tête différent à chaque requête et obtenir un
+    compteur neuf à chaque fois : le limiteur ne limite plus rien.
+
+    Derrière un proxy unique, c'est le **dernier** maillon qui fait foi : Caddy
+    ajoute l'adresse du pair qu'il voit en fin de liste, donc les valeurs
+    fournies par le client restent à sa gauche et ne peuvent pas être choisies.
+    """
+    peer = (request.client.host if request.client else "") or "inconnu"
+    if peer not in TRUSTED_PROXIES:
+        return peer[:64]
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
-        return forwarded.split(",")[0].strip()[:64]
-    return (request.client.host if request.client else "inconnu")[:64]
+        last = forwarded.split(",")[-1].strip()
+        if last:
+            return last[:64]
+    return peer[:64]
 
 
 _HITS: dict[str, deque[float]] = {}
+# Plafond de seaux conservés : sans purge, un afflux d'adresses (même limité
+# aux pairs réels) ferait croître le dictionnaire indéfiniment.
+_HITS_MAX_CLIENTS = 10_000
 
 
 def rate_limit(request: Request, limit: int = 10, window: float = 60.0, scope: str = "resa") -> None:
     key = f"{scope}:{client_ip(request)}"
     now = time.monotonic()
+    if len(_HITS) >= _HITS_MAX_CLIENTS:
+        for stale in [name for name, hits in _HITS.items() if not hits or now - hits[-1] > window]:
+            _HITS.pop(stale, None)
     bucket = _HITS.setdefault(key, deque())
     while bucket and now - bucket[0] > window:
         bucket.popleft()
@@ -185,8 +229,14 @@ def rate_limit(request: Request, limit: int = 10, window: float = 60.0, scope: s
 
 
 def is_https(request: Request) -> bool:
-    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
-    return request.url.scheme == "https" or proto == "https"
+    """Vrai si la requête arrive réellement en HTTPS (directement ou via proxy de confiance)."""
+    if request.url.scheme == "https":
+        return True
+    peer = (request.client.host if request.client else "") or ""
+    if peer not in TRUSTED_PROXIES:
+        return False
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[-1].strip().lower()
+    return proto == "https"
 
 
 def staff_from_request(request: Request) -> dict[str, Any] | None:
@@ -283,7 +333,13 @@ def api_login(request: Request, response: Response, payload: LoginIn = Body(...)
     password = payload.motdepasse or ""
     with db.session() as conn:
         row = db.one(conn, "SELECT * FROM staff WHERE lower(email) = ?", (email,))
-    if not row or not auth.verify_password(row["password_hash"], password):
+    if row:
+        matched = auth.verify_password(row["password_hash"], password)
+    else:
+        # Même coût de calcul qu'une vérification réelle : la durée de la
+        # réponse ne doit pas révéler quels emails existent en base.
+        matched = auth.verify_dummy(password)
+    if not row or not matched:
         booking.audit("auth.echec", "-", email or "-", client_ip(request))
         raise booking.ApiError(401, "Identifiants incorrects.")
     auth.set_session_cookie(response, auth.make_session(row["email"]), is_https(request))
@@ -412,7 +468,7 @@ def espace_restaurant(request: Request):
     """
     if DEMO_PATH:
         return RedirectResponse(f"/{DEMO_PATH}", status_code=303)
-    return RedirectResponse("/admin/", status_code=303)
+    return RedirectResponse("/admin/connexion", status_code=303)
 
 
 if DEMO_PATH:
@@ -460,6 +516,48 @@ def page_connexion(request: Request, response: Response):
 
 
 # ── Statique (montages explicites : var/ n'est jamais servi) ────────────────
+
+
+@app.get("/robots.txt")
+def robots() -> Response:
+    """Règles d'indexation du site connecté.
+
+    Le fichier existe à la racine du dépôt (pour GitHub Pages) mais le serveur
+    FastAPI ne sert que les montages déclarés : sans cette route, `/robots.txt`
+    répondait 404 et les moteurs n'avaient aucune consigne.
+    """
+    return FileResponse(
+        ROOT / "robots.txt",
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+# Une sonde de supervision interroge souvent l'URL en HEAD : FastAPI ne
+# rattache pas HEAD à une route GET, ces réponses explicites évitent un 405
+# trompeur (« service indisponible ») sur les pages et la santé.
+def _head_only(media_type: str) -> Response:
+    return Response(status_code=200, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+
+@app.head("/healthz", include_in_schema=False)
+def head_healthz() -> Response:
+    return _head_only("application/json")
+
+
+@app.head("/", include_in_schema=False)
+def head_root() -> Response:
+    return _head_only("text/html; charset=utf-8")
+
+
+@app.head("/annulation", include_in_schema=False)
+def head_annulation() -> Response:
+    return _head_only("text/html; charset=utf-8")
+
+
+@app.head("/robots.txt", include_in_schema=False)
+def head_robots() -> Response:
+    return _head_only("text/plain; charset=utf-8")
 
 
 app.mount("/css", StaticFiles(directory=ROOT / "css"), name="css")

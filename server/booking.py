@@ -49,7 +49,8 @@ SOURCES = ("en_ligne", "telephone", "sur_place")
 MAX_COUVERTS = 12
 MAX_JOURS = 90
 REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sans I, O, 0, 1 (lisible au téléphone)
-AUDIT_PATH = db.VAR_DIR / "audit.log"
+# Journal d'audit : surchargeable pour isoler les tests (`TABLEE_AUDIT`).
+AUDIT_PATH = Path(os.environ.get("TABLEE_AUDIT") or (db.VAR_DIR / "audit.log"))
 
 
 class ApiError(Exception):
@@ -416,7 +417,10 @@ def validate_booking(payload: Any, restaurant: dict[str, Any]) -> dict[str, Any]
 
     raw_couverts = getattr(payload, "couverts", None)
     if isinstance(raw_couverts, bool) or raw_couverts is None:
-        raise ApiError(422, "Le nombre de couverts est obligatoire.")
+        # Un booléen JSON (`true`) n'est pas un nombre de couverts : sans ce
+        # garde-fou, Pydantic le convertissait en 1 et la réservation passait.
+        message = "Le nombre de couverts est obligatoire." if raw_couverts is None else "Le nombre de couverts doit être un nombre entier."
+        raise ApiError(422, message)
     if isinstance(raw_couverts, float) and not raw_couverts.is_integer():
         raise ApiError(422, "Le nombre de couverts doit être un nombre entier.")
     try:
@@ -908,6 +912,9 @@ def _resa_query(conn: sqlite3.Connection, filtre: str, statut: str, q: str, page
 
 
 def admin_reservations(conn: sqlite3.Connection, filtre: str = "toutes", statut: str = "", q: str = "", page: int = 1) -> dict[str, Any]:
+    # Un paramètre vide (`?filtre=`) vaut « pas de filtre » : c'est ce que
+    # produit un formulaire remis à zéro, et le refuser en 422 n'aiderait pas.
+    filtre = (filtre or "toutes").strip() or "toutes"
     if filtre not in ("futures", "passees", "aujourdhui", "toutes"):
         raise ApiError(422, "Filtre inconnu : utilisez futures, passees, aujourdhui ou toutes.")
     if statut and statut not in STATUTS:

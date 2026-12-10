@@ -228,7 +228,15 @@ export async function render(ctx) {
     openResaDrawer({
       resa,
       trigger: row.querySelector('[data-open]'),
-      onChanged: () => apply(),
+      onChanged: async () => {
+        // Le tableau est rendu à partir d'un instantané pris au chargement de
+        // la vue : après une action, il faut relire la collection, sinon la
+        // ligne garde son ancien statut (« En attente » après confirmation)
+        // alors que le serveur (ou localStorage) a bien enregistré.
+        const fresh = await store.list('reservations');
+        reservations.splice(0, reservations.length, ...fresh);
+        apply();
+      },
     });
   });
 

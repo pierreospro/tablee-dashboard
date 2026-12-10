@@ -137,6 +137,14 @@ export async function openResaDrawer({ resa, trigger = null, onChanged = null })
     }
     try {
       current = await applyAction(current.id, action, { motif });
+      // Les listes du panneau sont des instantanés : on remplace la ligne
+      // modifiée pour que l'historique affiché ne montre pas l'ancien statut.
+      const replace = (list) => {
+        const index = list.findIndex((item) => item.id === current.id);
+        if (index !== -1) list[index] = current;
+      };
+      replace(allResas);
+      replace(fullHistory);
       showToast(ACTION_LABELS[action] || 'Modification enregistrée');
       paint();
       if (onChanged) await onChanged({ resa: current });

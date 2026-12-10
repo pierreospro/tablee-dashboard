@@ -106,8 +106,15 @@ python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateur
 ## Mode connecté (v0.3)
 
 ```bash
+python3 -m pip install -r deploy/requirements.txt   # fastapi + uvicorn épinglés
 ./server/run.sh            # base créée + remplie au premier lancement, puis uvicorn
 ```
+
+`server/run.sh` crée `var/tablee.sqlite3` si elle manque (via
+`server/seed_db.py`), puis lance uvicorn sur `127.0.0.1:8800`. Le port se change
+avec `PORT=9000 ./server/run.sh`. Le script ne fait rien d'autre : si le port
+est occupé ou si une dépendance manque, l'erreur est celle d'uvicorn, sans
+masquage.
 
 | URL | Rôle |
 |---|---|
@@ -115,7 +122,8 @@ python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateur
 | `http://127.0.0.1:8800/annulation` | page publique d'annulation (référence + téléphone) |
 | `http://127.0.0.1:8800/admin/` | dashboard, redirige vers la connexion sans session |
 | `http://127.0.0.1:8800/api/...` | API JSON (voir `server/app.py`) |
-| `http://127.0.0.1:8800/healthz` | `{"ok":true}` |
+| `http://127.0.0.1:8800/healthz` | `{"ok":true}` (GET et HEAD) |
+| `http://127.0.0.1:8800/robots.txt` | règles d'indexation (`Disallow: /admin/`) |
 
 - Identifiant de démonstration : `direction@belle-epoque-rouen.fr`. Le **mot de passe est
   généré au seed** et écrit dans `var/demo-access.txt` (hors dépôt) — aucune copie en clair
@@ -125,6 +133,14 @@ python3 tools/check_seed.py docs/seed-generated.json   # cohérence + indicateur
   sinon. Les six vues sont identiques dans les deux modes.
 - Règles métier identiques en JS et en Python : couverts confirmés = `confirmee` + `terminee`,
   `arriver`/`terminer`/`no_show` seulement sur une date du jour ou passée.
+- **Aucune route `DELETE`** n'est exposée : ni une réservation ni un client ne se supprime par
+  l'API. Une annulation change le statut et laisse la ligne (historique client, audit). Les seules
+  suppressions sont celles de `tools/check_api.py`, qui nettoie ses propres lignes de test en SQL.
+- **Rate limit et proxy** : les limiteurs comptent par adresse de pair. `X-Forwarded-For` n'est lu
+  que si la connexion vient d'un proxy déclaré dans `TABLEE_TRUSTED_PROXIES` (ex.
+  `127.0.0.1,::1` derrière Caddy) ; dans ce cas seul le dernier maillon, ajouté par le proxy, fait
+  foi. Sans cette variable, un client qui change d'en-tête à chaque requête ne gagne pas un
+  compteur neuf.
 
 ### Annulation en ligne (v0.3)
 
@@ -157,6 +173,56 @@ Le client annule sans téléphoner, sans compte et sans e-mail. Deux points d'en
 Exposition publique : `deploy/provision-caddy.sh` installe l'app sur un serveur déjà servi par
 Caddy (`https://reservation-192-248-172-80.sslip.io` pour la démo actuelle) ; en local, un
 tunnel jetable reste possible avec `cloudflared tunnel --url http://127.0.0.1:8800`.
+
+## Contrôles automatisés
+
+```bash
+python3 -m pip install -r deploy/requirements.txt -r tests/requirements.txt
+python3 -m pytest                  # 225 tests, ~4 s, aucun port, aucun réseau
+python3 -m pytest -q tests/test_cancel.py     # un fichier
+```
+
+La suite (`tests/`) utilise `fastapi.testclient.TestClient` : l'application ASGI est exécutée en
+mémoire, sur une base SQLite jetable par test (`tmp_path`), avec un `var/secret.key` et un
+`var/audit.log` eux aussi jetables. **Lancer les tests ne touche ni la démo locale, ni son mot de
+passe, ni le journal d'audit.** Les dates de référence viennent de l'API (`dateDuJour`), jamais de
+l'horloge supposée de la machine.
+
+| Fichier | Ce qui est réellement vérifié |
+|---|---|
+| `test_pages.py` | `/`, `/annulation`, `/admin/connexion`, `/robots.txt`, statiques, `HEAD`, 404/405 JSON vs texte, CSP et en-têtes, `var/` jamais servi, aucune URL externe dans les pages publiques |
+| `test_auth.py` | login 204 + cookie HttpOnly/SameSite=Lax, message unique pour email inconnu et mot de passe faux, session altérée/expirée/compte supprimé refusée, 10 routes staff en 401 sans cookie, limiteur de connexion (8/min) |
+| `test_public_api.py` | configuration et créneaux (3 midi + 4 soir sur la base de test), 20 entrées invalides sans écriture, création + tables liées + événement, dédoublonnage 2 min, téléphone `+33` normalisé, 12 couverts = assemblage de tables, saturation → 409 avec voisins |
+| `test_transitions.py` | `confirmer`/`arriver`/`terminer`/`no_show`/`annuler`, refus sur date future, double action → 409, motif tracé, historique et `actionsPossibles`, id inconnu → 404 |
+| `test_cancel.py` | vérification sans écriture, 404 strictement identique pour mauvais téléphone et référence inconnue, téléphones équivalents (`+33`, points, `0033`), annulation sans suppression de ligne, créneau passé fermé, limiteur 10/min |
+| `test_admin_reads.py` | `/api/admin/etat` vs SQL, filtres et recherche sans accent, pagination, agrégats clients, statistiques 30 jours vs SQL, paramètres (patch partiel, bornes, créneaux triés/dédupliqués) |
+| `test_persistence.py` | écriture relue après fermeture/réouverture complète du client ASGI, transition et annulation publiques persistées, journal d'audit sans secret, WAL + clés étrangères |
+| `test_security.py` | limiteur 10/min, `X-Forwarded-For` usurpé sans effet, proxy de confiance lisant le dernier maillon, `X-Forwarded-Proto` non cru sans proxy, injection SQL inerte, CSP sans `unsafe-inline` pour les scripts |
+| `test_seed_quality.py` | aucune réservation créée « dans le futur », statuts/tables cohérents, références uniques, pas de client deux fois au même créneau, génération déterministe, horizon −60/+30 jours |
+
+Deux contrôles complémentaires restent utiles, et sont plus lents par construction :
+
+```bash
+python3 tools/check_api.py   # ~4 min : 53 contrôles HTTP réels sur :8800, avec 3 pauses de 61 s
+                             # pour mesurer le rate limit sans le contourner
+python3 tools/check_sql.py   # cohérence SQL (doublons de tables, liens orphelins)
+```
+
+`tools/check_api.py` parle au serveur **réel** : il faut `./server/run.sh` dans un autre terminal.
+Il nettoie ses lignes de test (note `TEST-AUTO`) avant et après, et réécrit
+`docs/verification-v3-raw.json`.
+
+### Ce qui a été vérifié à la main, en plus
+
+- parcours public complet dans Chromium (choix du jour, créneau, formulaire, confirmation,
+  annulation avec référence préremplie), 0 erreur console, seuls appels `/api/restaurant`,
+  `/api/disponibilites`, `/api/reservations`, `/api/annulation*` ;
+- dashboard connecté : les six écrans rendus, 0 erreur console, seuls appels `/api/admin/etat` et
+  `/api/auth/moi` ; une action du panneau met à jour la ligne du tableau derrière (auparavant elle
+  restait « En attente » jusqu'au rechargement) ;
+- persistance : réservation créée et confirmée, serveur arrêté puis relancé, ligne et historique
+  intacts ; annulation publique relue après redémarrage ;
+- `curl -I /` et `curl -I /healthz` → 200 (les sondes en HEAD ne reçoivent plus 405).
 
 ## Hors périmètre
 
