@@ -33,7 +33,19 @@ export async function render(ctx) {
     tri: TRIS.some(([k]) => k === p.tri) ? p.tri : 'visite',
   };
 
-  const entries = clients.map((c) => ({ client: c, stats: clientSummary(reservations, c.id, today) }));
+  // `entries` est un instantané : il doit être reconstruit après une
+  // modification, sinon la fiche enregistrée garde ses anciennes valeurs
+  // (téléphone, préférences, allergies) dans le tableau.
+  const buildEntries = () => clients.map((c) => ({ client: c, stats: clientSummary(reservations, c.id, today) }));
+  const entries = buildEntries();
+
+  /** Relit les fiches depuis le store puis reconstruit le tableau. */
+  async function refreshAfterEdit() {
+    const fresh = await store.list('clients');
+    clients.splice(0, clients.length, ...fresh);
+    entries.splice(0, entries.length, ...buildEntries());
+    apply();
+  }
 
   ctx.el.innerHTML = `
     <div class="toolbar">
@@ -134,7 +146,7 @@ export async function render(ctx) {
     const btn = event.target.closest('[data-open]');
     if (!btn) return;
     const client = clients.find((c) => c.id === btn.dataset.open);
-    if (client) openClientDrawer({ client, trigger: btn, reservations, onChanged: apply });
+    if (client) openClientDrawer({ client, trigger: btn, reservations, onChanged: refreshAfterEdit });
   });
 
   apply();
@@ -142,7 +154,7 @@ export async function render(ctx) {
   // Lien direct depuis le panneau d'une réservation : #/clients?open=cli-042
   if (p.open) {
     const client = clients.find((c) => c.id === p.open);
-    if (client) openClientDrawer({ client, reservations, onChanged: apply });
+    if (client) openClientDrawer({ client, reservations, onChanged: refreshAfterEdit });
   }
 }
 

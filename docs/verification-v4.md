@@ -47,7 +47,7 @@ contrat (création de la base si absente, puis uvicorn sur `127.0.0.1:8800`,
 Redémarrage vérifié plusieurs fois (dont après `seed_db.py --reset`) :
 `bash var/restart.sh` → healthz 200 en moins d'une seconde, port unique 8800.
 
-## 2. Défauts constatés et corrigés (13)
+## 2. Défauts constatés et corrigés (14)
 
 | # | Défaut | Preuve avant | Correction | Preuve après |
 |---|---|---|---|---|
@@ -64,6 +64,7 @@ Redémarrage vérifié plusieurs fois (dont après `seed_db.py --reset`) :
 | 11 | `/espace-restaurant` redirigeait vers `/admin/` alors que le README annonce la connexion | `303 → /admin/` puis second saut | redirection directe | `303 → /admin/connexion` |
 | 12 | Créneau du jour déjà passé : « Ce créneau vient d'être pris » | `slot_state` fusionnait `passe` et `complet` | message distinct, voisins conservés | `pytest …::test_creneau_du_jour_deja_passe_a_un_message_distinct` |
 | 13 | `?filtre=` (formulaire remis à zéro) → 422 | `GET /api/admin/reservations?filtre=` → `422 « Filtre inconnu »` | chaîne vide = « toutes » | `200` |
+| 14 | Fiche client modifiée : le tableau Clients gardait l'ancienne valeur | allergies « test-vérif » enregistrées (toast OK), colonne Allergies toujours « — » | `onChanged` relit les fiches et reconstruit les lignes | colonne `test-vérif` après enregistrement, puis « — » après effacement ; 0 erreur console |
 
 Deux durcissements sans effet visible, ajoutés au passage :
 
@@ -144,6 +145,11 @@ Paramètres depuis l'interface : ticket moyen 31,5 → 32,5 enregistré
 (`200 PATCH /api/admin/parametres`), toast « Établissement enregistré », valeur
 relue à 32,5 puis restaurée à 31,5 (`SELECT ticket_moyen FROM restaurant` →
 `31.5`). **0 erreur console**.
+
+Fiche client : allergies d'une cliente passées à « test-vérif »
+(`200 PATCH /api/admin/clients/cli-078`), la colonne Allergies du tableau
+affiche immédiatement `test-vérif`, puis revient à « — » après effacement
+(base : `allergies = ''`). **0 erreur console**.
 
 ## 6. Persistance
 
