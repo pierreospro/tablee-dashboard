@@ -93,7 +93,7 @@ export async function renderRoute() {
 
   const container = document.getElementById('view');
   container.setAttribute('aria-busy', 'true');
-  container.innerHTML = '';
+  container.replaceChildren();
   const root = document.createElement('div');
   root.className = 'view-root';
   container.appendChild(root);

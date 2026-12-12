@@ -140,5 +140,5 @@ export function plural(n, sing, plur) {
 }
 
 export function sortByTime(list, key = 'heure') {
-  return list.slice().sort((a, b) => minutesOf(a[key]) - minutesOf(b[key]));
+  return list.toSorted((a, b) => minutesOf(a[key]) - minutesOf(b[key]));
 }

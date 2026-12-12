@@ -762,7 +762,7 @@
   var STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.27l5.18 3.13-1.35-5.9 4.6-4-6.06-.52L12 4.2l-2.37 5.68-6.06.52 4.6 4-1.35 5.9z"/></svg>';
   var five = STAR + STAR + STAR + STAR + STAR;
   function build(el, fill, size) {
-    el.innerHTML = '';
+    el.replaceChildren();
     el.style.width = (size ? 5 * (size + 1) - 1 : 79) + 'px';
     el.style.height = (size || 15) + 'px';
     var bg = document.createElement('div'); bg.className = 'bg'; bg.innerHTML = five;

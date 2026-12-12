@@ -24,7 +24,7 @@ export const meta = {
 };
 
 function sortRows(rows, tri) {
-  const sorted = rows.slice().sort((a, b) => {
+  const sorted = rows.toSorted((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
     return minutesOf(a.heure) - minutesOf(b.heure);
   });

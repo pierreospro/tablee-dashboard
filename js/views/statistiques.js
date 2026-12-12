@@ -179,7 +179,7 @@ export async function render(ctx) {
         <table class="data" data-testid="stats-table">
           <thead><tr><th scope="col">Jour</th><th scope="col" class="num">Couverts</th><th scope="col" class="num">Réservations</th><th scope="col" class="num">No-shows</th><th scope="col" class="num">Remplissage</th></tr></thead>
           <tbody>
-            ${last30.slice().reverse().map((d) => {
+            ${last30.toReversed().map((d) => {
               const taux = restaurant.capacite ? (d.couverts / (restaurant.capacite * 2)) * 100 : 0;
               return `<tr><td class="nowrap">${esc(fmtDateMedium(d.date))}</td>
                 <td class="num">${fmtNum(d.couverts)}</td>

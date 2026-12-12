@@ -173,7 +173,7 @@ export function updateDrawer({ title, subtitle = '', body, footer = '' }) {
 export function closeDrawer({ restore = true, silent = false } = {}) {
   const root = document.getElementById('drawer-root');
   if (!root || !root.firstChild) return;
-  root.innerHTML = '';
+  root.replaceChildren();
   document.removeEventListener('keydown', onDrawerKey, true);
   document.body.classList.remove('drawer-open');
   const { trigger, onClose } = drawerState;
@@ -211,11 +211,12 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirmer', canc
     const input = root.querySelector(`#${fieldId}`);
     const finish = (value) => {
       document.removeEventListener('keydown', onKey, true);
-      root.innerHTML = '';
+      root.replaceChildren();
       if (restore && restore.isConnected) restore.focus();
       resolve(value);
     };
     const onKey = (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         finish(null);
