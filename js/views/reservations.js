@@ -187,6 +187,7 @@ export async function render(ctx) {
 
   ctx.el.querySelector('#f-tri').addEventListener('change', (event) => {
     state.tri = event.target.value;
+    state.page = 1;
     apply();
   });
 
