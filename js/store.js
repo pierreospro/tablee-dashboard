@@ -14,6 +14,10 @@ import { isoLocal, setTodayOverride } from './utils.js';
 import { buildDemo } from './seed.js';
 
 const STORAGE_KEY = 'tablee.demo.v2';
+// Plan de salle : document local séparé du jeu de démonstration. Le serveur
+// n'expose pas de tables par salle, et la démo se régénère chaque jour : le plan
+// garde donc son propre document pour survivre aux deux cas.
+const PLAN_KEY = 'tablee.plan.v1';
 // Ancienne clé (v1) : le jeu de démo a changé de contenu, on ne veut pas servir
 // des données incohérentes à un navigateur qui aurait déjà chargé la v1.
 const LEGACY_KEYS = ['tablee.demo.v1'];
@@ -40,15 +44,19 @@ function readStorage() {
   }
 }
 
-function writeStorage(value) {
+function writeStorageKey(key, value) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, value);
+    window.localStorage.setItem(key, value);
     return true;
   } catch (err) {
     persistent = false;
     console.warn('Tablée : persistance localStorage indisponible, données en mémoire.', err);
     return false;
   }
+}
+
+function writeStorage(value) {
+  return writeStorageKey(STORAGE_KEY, value);
 }
 
 function isValid(data) {
@@ -358,6 +366,85 @@ export async function resetDemo() {
 export async function snapshot() {
   await init();
   return clone(db);
+}
+
+// ── Plan de salle (document local) ─────────────────────────────────────────
+
+async function ensureTemplate() {
+  if (!template) await loadTemplate();
+  return template;
+}
+
+/**
+ * Un plan valide : des salles, des places de plan et, pour chaque table, un
+ * identifiant, une capacité autorisée (2, 4 ou 6) et une place existante.
+ * Tout document hors de ce cadre est ignoré et remplacé par le plan livré,
+ * plutôt que de casser l'écran.
+ */
+function isValidPlan(plan) {
+  if (!plan || !Array.isArray(plan.salles) || !plan.salles.length) return false;
+  return plan.salles.every((salle) => Boolean(
+    salle
+    && typeof salle.id === 'string'
+    && Array.isArray(salle.slots) && salle.slots.length
+    && Array.isArray(salle.tables) && salle.tables.length
+    && salle.tables.every((table) => Boolean(
+      table
+      && typeof table.id === 'string'
+      && [2, 4, 6].includes(table.places)
+      && Number.isInteger(table.slot)
+      && table.slot >= 0 && table.slot < salle.slots.length
+    )),
+  ));
+}
+
+/** Plan de salle enregistré, sinon le plan livré dans data/seed.json. */
+export async function getPlan() {
+  await init();
+  let stored = null;
+  try {
+    const raw = window.localStorage.getItem(PLAN_KEY);
+    if (raw) stored = JSON.parse(raw);
+  } catch (err) {
+    console.warn('Tablée : plan de salle illisible, retour au plan livré.', err);
+  }
+  if (isValidPlan(stored)) {
+    const salleActive = stored.salles.some((s) => s.id === stored.salleActive)
+      ? stored.salleActive
+      : stored.salles[0].id;
+    return { salles: clone(stored.salles), salleActive, updatedAt: stored.updatedAt || null };
+  }
+  const tpl = await ensureTemplate();
+  const salles = Array.isArray(tpl.salles) ? clone(tpl.salles) : [];
+  const salleActive = salles.some((s) => s.id === tpl.salleActive)
+    ? tpl.salleActive
+    : (salles.length ? salles[0].id : null);
+  return { salles, salleActive, updatedAt: null };
+}
+
+/** Enregistre salles + salle active. Retourne le document réellement écrit. */
+export async function savePlan({ salles, salleActive }) {
+  await init();
+  if (!Array.isArray(salles) || !salles.length) throw new Error('Aucune salle à enregistrer.');
+  const candidate = { salles: clone(salles), salleActive, updatedAt: new Date().toISOString() };
+  if (!isValidPlan(candidate)) throw new Error('Plan invalide : vérifiez les capacités (2, 4 ou 6 places).');
+  candidate.salleActive = candidate.salles.some((s) => s.id === salleActive)
+    ? salleActive
+    : candidate.salles[0].id;
+  const wrote = writeStorageKey(PLAN_KEY, JSON.stringify(candidate));
+  if (!wrote) throw new Error('Enregistrement impossible : le stockage local du navigateur est bloqué ou plein.');
+  return clone(candidate);
+}
+
+/** Efface le plan enregistré et renvoie le plan livré. */
+export async function resetPlan() {
+  await init();
+  try {
+    window.localStorage.removeItem(PLAN_KEY);
+  } catch (err) {
+    console.warn('Tablée : plan de salle non effacé.', err);
+  }
+  return getPlan();
 }
 
 export function subscribe(fn) {

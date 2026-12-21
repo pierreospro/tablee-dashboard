@@ -10,11 +10,14 @@ import { closeDrawer, errorState, showToast } from './ui.js';
 import * as apercu from './views/apercu.js';
 import * as reservations from './views/reservations.js';
 import * as service from './views/service.js';
+import * as planSalle from './views/plan-salle.js';
 import * as clients from './views/clients.js';
 import * as statistiques from './views/statistiques.js';
 import * as parametres from './views/parametres.js';
 
-const VIEWS = { apercu, reservations, service, clients, statistiques, parametres };
+const VIEWS = {
+  apercu, reservations, service, 'plan-de-salle': planSalle, clients, statistiques, parametres,
+};
 const DEFAULT_VIEW = 'apercu';
 let token = 0;
 

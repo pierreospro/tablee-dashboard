@@ -260,5 +260,296 @@
       "Souhaite partir avant 13h30",
       "Déjeuner rapide, départ souhaité avant 14h"
     ]
-  }
+  },
+  "salles": [
+    {
+      "id": "terrasse",
+      "nom": "Terrasse",
+      "sousTitre": "Plein air, 12 tables le long de la façade",
+      "slots": [
+        {
+          "x": 16,
+          "y": 30
+        },
+        {
+          "x": 39,
+          "y": 30
+        },
+        {
+          "x": 62,
+          "y": 30
+        },
+        {
+          "x": 85,
+          "y": 30
+        },
+        {
+          "x": 16,
+          "y": 54
+        },
+        {
+          "x": 39,
+          "y": 54
+        },
+        {
+          "x": 62,
+          "y": 54
+        },
+        {
+          "x": 85,
+          "y": 54
+        },
+        {
+          "x": 16,
+          "y": 78
+        },
+        {
+          "x": 39,
+          "y": 78
+        },
+        {
+          "x": 62,
+          "y": 78
+        },
+        {
+          "x": 85,
+          "y": 78
+        }
+      ],
+      "reperes": [
+        {
+          "label": "Façade vitrée",
+          "x": 50,
+          "y": 6
+        },
+        {
+          "label": "Rue",
+          "x": 50,
+          "y": 95
+        }
+      ],
+      "tables": [
+        {
+          "id": "T1",
+          "nom": "T1",
+          "places": 2,
+          "slot": 0
+        },
+        {
+          "id": "T2",
+          "nom": "T2",
+          "places": 2,
+          "slot": 1
+        },
+        {
+          "id": "T3",
+          "nom": "T3",
+          "places": 4,
+          "slot": 2
+        },
+        {
+          "id": "T4",
+          "nom": "T4",
+          "places": 6,
+          "slot": 3
+        },
+        {
+          "id": "T5",
+          "nom": "T5",
+          "places": 2,
+          "slot": 4
+        },
+        {
+          "id": "T6",
+          "nom": "T6",
+          "places": 4,
+          "slot": 5
+        },
+        {
+          "id": "T7",
+          "nom": "T7",
+          "places": 4,
+          "slot": 6
+        },
+        {
+          "id": "T8",
+          "nom": "T8",
+          "places": 6,
+          "slot": 7
+        },
+        {
+          "id": "T9",
+          "nom": "T9",
+          "places": 2,
+          "slot": 8
+        },
+        {
+          "id": "T10",
+          "nom": "T10",
+          "places": 4,
+          "slot": 9
+        },
+        {
+          "id": "T11",
+          "nom": "T11",
+          "places": 4,
+          "slot": 10
+        },
+        {
+          "id": "T12",
+          "nom": "T12",
+          "places": 6,
+          "slot": 11
+        }
+      ]
+    },
+    {
+      "id": "interieur",
+      "nom": "Intérieur",
+      "sousTitre": "Salle et mezzanine, 12 tables autour de la passe",
+      "slots": [
+        {
+          "x": 12,
+          "y": 28
+        },
+        {
+          "x": 12,
+          "y": 52
+        },
+        {
+          "x": 12,
+          "y": 76
+        },
+        {
+          "x": 31,
+          "y": 28
+        },
+        {
+          "x": 31,
+          "y": 52
+        },
+        {
+          "x": 31,
+          "y": 76
+        },
+        {
+          "x": 69,
+          "y": 28
+        },
+        {
+          "x": 69,
+          "y": 52
+        },
+        {
+          "x": 69,
+          "y": 76
+        },
+        {
+          "x": 88,
+          "y": 28
+        },
+        {
+          "x": 88,
+          "y": 52
+        },
+        {
+          "x": 88,
+          "y": 76
+        }
+      ],
+      "reperes": [
+        {
+          "label": "Bar · cuisine",
+          "x": 50,
+          "y": 6
+        },
+        {
+          "label": "Passe centrale",
+          "x": 50,
+          "y": 52,
+          "vertical": true
+        },
+        {
+          "label": "Entrée",
+          "x": 50,
+          "y": 95
+        }
+      ],
+      "tables": [
+        {
+          "id": "T1",
+          "nom": "T1",
+          "places": 2,
+          "slot": 0
+        },
+        {
+          "id": "T2",
+          "nom": "T2",
+          "places": 2,
+          "slot": 1
+        },
+        {
+          "id": "T3",
+          "nom": "T3",
+          "places": 2,
+          "slot": 2
+        },
+        {
+          "id": "T4",
+          "nom": "T4",
+          "places": 4,
+          "slot": 3
+        },
+        {
+          "id": "T5",
+          "nom": "T5",
+          "places": 4,
+          "slot": 4
+        },
+        {
+          "id": "T6",
+          "nom": "T6",
+          "places": 4,
+          "slot": 5
+        },
+        {
+          "id": "T7",
+          "nom": "T7",
+          "places": 4,
+          "slot": 6
+        },
+        {
+          "id": "T8",
+          "nom": "T8",
+          "places": 4,
+          "slot": 7
+        },
+        {
+          "id": "T9",
+          "nom": "T9",
+          "places": 4,
+          "slot": 8
+        },
+        {
+          "id": "T10",
+          "nom": "T10",
+          "places": 6,
+          "slot": 9
+        },
+        {
+          "id": "T11",
+          "nom": "T11",
+          "places": 6,
+          "slot": 10
+        },
+        {
+          "id": "T12",
+          "nom": "T12",
+          "places": 6,
+          "slot": 11
+        }
+      ]
+    }
+  ],
+  "salleActive": "terrasse"
 }

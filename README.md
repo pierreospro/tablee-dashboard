@@ -32,6 +32,7 @@ python3 -m http.server 8790
 | **Aperçu** | 4 indicateurs (couverts confirmés midi/soir, taux de remplissage, prochaine arrivée, CA estimé), arrivées du jour avec action rapide, prochains créneaux libres |
 | **Réservations** | Filtres Aujourd'hui / Futures / Passées / Toutes, filtre par statut, recherche nom/téléphone/email, tri, tableau paginé, panneau de détail avec actions |
 | **Service** | Timeline des tables par service (midi/soir) et par créneau, couverts par créneau, réservations sans table |
+| **Plan de salle** | Plan visuel par salle (Terrasse / Intérieur) : 12 tables numérotées, capacités 2/4/6, capacité totale recalculée, édition et enregistrement local du plan |
 | **Clients** | Liste (visites, dernière visite, no-shows, allergies), fiche avec historique et préférences modifiables |
 | **Statistiques** | Couverts par jour sur 30 jours (SVG natif), origine des réservations, taux de no-show, taux d'annulation, semaine contre semaine |
 | **Paramètres** | Établissement, créneaux, durée d'occupation, capacité par service, réinitialisation de la démo |
@@ -45,6 +46,41 @@ python3 -m http.server 8790
 - Persistance : `localStorage` (clé `tablee.demo.v2`). Au premier lancement la démo est
   générée ; si la journée de référence n'est plus la date du jour, elle est régénérée
   automatiquement (les réglages de l'établissement sont conservés).
+
+### Plan de salle (v0.5)
+
+L'écran **Plan de salle** (`#/plan-de-salle`) dessine le plan d'une salle à partir de
+`data/seed.json` :
+
+| Salle | Tables | Répartition | Capacité |
+|---|---|---|---|
+| Terrasse | 12 | 4 × 2 pl. · 5 × 4 pl. · 3 × 6 pl. | **46 places** |
+| Intérieur | 12 | 3 × 2 pl. · 6 × 4 pl. · 3 × 6 pl. | **48 places** |
+
+- Chaque salle porte ses `slots` (positions en % du cadre) et ses `tables` (`id`, `nom`,
+  `places`, `slot`). La forme suit la capacité : ronde (2), carrée (4), rectangulaire (6).
+- La **capacité totale** et le **détail par capacité** (nombre de tables de 2 / 4 / 6, places
+  correspondantes) sont recalculés à partir des tables, jamais saisis à la main.
+- Le sélecteur Terrasse / Intérieur change le plan, les tables et la capacité affichés.
+- **Édition** : « Modifier le plan » permet de changer la capacité d'une table (2, 4 ou 6) et
+  d'échanger la place de deux tables (cliquer une table, puis une autre). « Enregistrer le
+  plan » écrit le document et affiche un retour visible : notification et ligne d'état
+  horodatée (« Enregistré le 21/12/2026 à 20:24 »). « Annuler » jette le brouillon,
+  « Rétablir le plan d'origine » efface l'enregistrement local.
+- **Persistance** : document local `tablee.plan.v1` (localStorage), séparé du jeu de
+  démonstration pour survivre à sa régénération quotidienne ; il fonctionne aussi en mode
+  connecté, où le serveur n'expose pas encore de tables par salle. La sélection de salle est
+  enregistrée au moment du clic.
+- Les 12 tables de la salle Intérieur reprennent exactement celles du dashboard (`data/seed.json`
+  → `tables`), donc sa capacité reste égale à `restaurant.capacite` (48) : Paramètres, Service
+  et Plan de salle ne se contredisent pas. L'affectation des réservations par salle reste hors
+  périmètre (voir « Hors périmètre »).
+
+Contrôle statique du plan livré :
+
+```bash
+python3 tools/check_plan.py   # 41 contrôles : 12 tables/salle, capacités, places uniques, totaux
+```
 
 ### Couche de données
 
@@ -94,7 +130,8 @@ en dur :
 
 ## Vérification
 
-Mesures réelles dans Chromium (voir `docs/verification.md` et `docs/captures/`) :
+Mesures réelles dans Chromium (voir `docs/verification.md`, `docs/verification-plan.md` et
+`docs/captures/`) :
 0 erreur console, `scrollWidth === 390` sur les six écrans à 390 px, contrastes ≥ 5,16:1,
 actions persistées après rechargement, compteurs recalculés identiques aux valeurs
 recalculées en Python depuis le jeu de données exporté.
@@ -237,7 +274,8 @@ Il nettoie ses lignes de test (note `TEST-AUTO`) avant et après, et réécrit
 
 Caisse certifiée NF 525, paiement, commande en ligne et livraison, comptes multiples,
 multi-établissements, envoi d'e-mails de confirmation (la référence est affichée à l'écran,
-pas envoyée). Pas d'hébergement permanent : le mode connecté tourne en local, l'exposition
+pas envoyée). Le plan de salle décrit le mobilier : l'affectation des réservations **par salle**
+n'est pas encore branchée (l'écran Service utilise la liste de tables du dashboard). Pas d'hébergement permanent : le mode connecté tourne en local, l'exposition
 publique se fait par tunnel temporaire.
 
 Les données sont fictives : aucune preuve sociale, aucun chiffre d'usage réel n'est

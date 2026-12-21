@@ -542,6 +542,106 @@ body.drawer-open { overflow: hidden; }
 }
 .tl-sum .tl-cell.is-full { color: var(--danger); font-weight: 600; }
 
+/* ── Plan de salle ─────────────────────────────────────────────────────── */
+
+.plan-layout {
+  display: grid; gap: 16px; margin-top: 16px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+/* Le plan est un cadre à positions relatives (%) : il se redimensionne sans
+   recalcul, et déborde seulement de son propre cadre (jamais de la page). */
+.plan {
+  position: relative; width: 100%;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(#fbfaf6, #ffffff);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.plan-outline {
+  position: absolute; inset: 4%;
+  border: 1px dashed #dedad0; border-radius: 10px;
+  pointer-events: none;
+}
+.plan-repere {
+  position: absolute; transform: translate(-50%, -50%);
+  font-size: clamp(9px, 1.2vw + 2px, 11.5px); font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--muted); background: #f2f0e8;
+  border-radius: 999px; padding: 2px 8px;
+  white-space: nowrap; pointer-events: none;
+}
+.plan-repere.is-vertical { writing-mode: vertical-rl; text-orientation: mixed; padding: 8px 2px; }
+
+.plan-table {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; padding: 2px;
+  border: 1.5px solid var(--accent-line);
+  background: #fff; color: var(--ink);
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(24, 30, 27, 0.06);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.plan-table.is-2 { width: 13.5%; aspect-ratio: 1 / 1; border-radius: 50%; }
+.plan-table.is-4 { width: 14.5%; aspect-ratio: 1 / 0.95; border-radius: 9px; }
+.plan-table.is-6 { width: 19%; aspect-ratio: 1 / 0.68; border-radius: 11px; }
+.plan-num { font-size: clamp(11px, 1.4vw + 4px, 14px); font-weight: 650; letter-spacing: -0.01em; }
+.plan-cap { font-size: clamp(9px, 0.9vw + 2px, 11px); color: var(--muted); }
+.plan-table:hover { background: var(--accent-soft); border-color: var(--accent); }
+.plan-table.is-selected {
+  background: var(--accent); border-color: var(--accent-dark); color: #fff;
+  box-shadow: 0 4px 12px rgba(13, 91, 72, 0.28);
+}
+.plan-table.is-selected .plan-cap { color: #d9ece4; }
+
+.plan-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  margin-top: 10px; font-size: 12px; color: var(--muted);
+}
+.plan-legend span { display: inline-flex; align-items: center; }
+.plan-legend .shape {
+  display: inline-block; width: 14px; height: 14px; margin-right: 5px;
+  border: 1.5px solid var(--accent-line); background: #fff;
+}
+.plan-legend .shape.is-2 { border-radius: 50%; }
+.plan-legend .shape.is-4 { border-radius: 4px; }
+.plan-legend .shape.is-6 { width: 20px; border-radius: 5px; }
+
+.plan-tables { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.plan-tables li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 0; border-bottom: 1px dashed var(--line-soft);
+  font-size: 13px;
+}
+.plan-tables li:last-child { border-bottom: 0; }
+.plan-row-name { min-width: 34px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.plan-row-meta { flex: 1 1 auto; color: var(--muted); font-size: 12px; }
+.segmented-sm button { padding: 3px 9px; font-size: 12px; min-height: 26px; }
+
+.plan-recap-table tbody tr.is-total td {
+  border-top: 1px solid var(--line); border-bottom: 0;
+  background: var(--surface-2); font-weight: 620;
+}
+
+.plan-mode-chip { color: var(--warn); background: #fdf3e3; border-color: #efdfc2; }
+
+.plan-foot {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  margin-top: 16px; padding: 11px 14px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+}
+.plan-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.plan-status .status-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--ok); box-shadow: 0 0 0 3px rgba(31, 107, 58, 0.13);
+}
+.plan-status.is-dirty .status-dot { background: var(--warn); box-shadow: 0 0 0 3px rgba(122, 77, 0, 0.13); }
+.plan-foot-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
 /* ── Graphiques ────────────────────────────────────────────────────────── */
 
 .chart-wrap { padding: 6px 2px 0; }
@@ -666,6 +766,23 @@ body.drawer-open { overflow: hidden; }
   .segmented { width: 100%; }
   .segmented button { flex: 1; }
   .topbar-actions { width: 100%; }
+}
+
+
+/* Plan de salle : une seule colonne sous 1080 px, plan carré et contrôles
+   pleine largeur sous 560 px (390 px vérifié sans débordement). */
+@media (max-width: 1080px) {
+  .plan-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .plan { aspect-ratio: 1 / 1; }
+  .plan-table.is-2 { width: 14.5%; }
+  .plan-table.is-4 { width: 15.5%; }
+  .plan-table.is-6 { width: 20.5%; aspect-ratio: 1 / 0.72; }
+  .plan-foot { flex-direction: column; align-items: stretch; }
+  .plan-foot-actions { width: 100%; }
+  .plan-foot-actions .btn { flex: 1 1 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

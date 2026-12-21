@@ -11,7 +11,7 @@ import { openResaDrawer } from '../resa-drawer.js';
 
 export const meta = {
   title: 'Service',
-  sub: () => 'Plan de salle par service',
+  sub: () => 'Occupation des tables par service',
 };
 
 function shortName(client) {
