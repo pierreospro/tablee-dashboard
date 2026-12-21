@@ -80,9 +80,28 @@ Après « Rétablir le plan d'origine » + confirmation :
 Sept écrans chargés à 390 px et à 1440 px : `aria-busy="false"`, aucun état d'erreur,
 `scrollWidth` égal à la largeur de fenêtre (390 / 1425), `window.__errs` vide à chaque écran.
 
+## Version publiée (GitHub Pages)
+
+Démo : <https://pierreospro.github.io/tablee-dashboard/#/plan-de-salle>
+(`origin/main` = `a270243`, Pages `branch: main, path: /`).
+
+Mesures sur cette URL, dans le même navigateur :
+
+| Étape | Résultat |
+|---|---|
+| Chargement | Terrasse, `46 places`, 12 tables, 0 erreur console |
+| Clic « Intérieur » | `48 places`, détail `3 / 6 / 3`, notification « Salle « Intérieur » enregistrée · 48 places », `tablee.plan.v1` écrit |
+| T5 : 4 → 6 places puis « Enregistrer le plan » | `50 places`, détail `3 / 5 / 4`, notification « Plan « Intérieur » enregistré · 50 places », horodatage `20:29:59` |
+| Rechargement complet (`?v=2`) | Intérieur, `50 places`, détail `3 / 5 / 4`, statut « Enregistré le 21/12/2026 à 20:29 · retrouvé après rechargement » |
+| « Rétablir le plan d'origine » | Terrasse, `46 places`, clé locale supprimée |
+| Aperçu / Service / Plan de salle | rendus, `aria-busy="false"`, aucune erreur |
+| Mobile 390 × 844 | `scrollWidth = 390`, 12 tables, 0 chevauchement, plus petite cible 47 × 47 px |
+
 ## Captures
 
 - `docs/captures/plan-1440.png` — Terrasse, bureau
 - `docs/captures/plan-1440-interieur.png` — Intérieur, bureau
 - `docs/captures/plan-390.png` — Terrasse, mobile
 - `docs/captures/plan-390-interieur.png` — Intérieur, mobile
+- `docs/captures/plan-public-1440.png` — version publiée, Intérieur édité (50 places)
+- `docs/captures/plan-public-390.png` — version publiée, mobile
